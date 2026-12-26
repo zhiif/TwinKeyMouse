@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TwinKey Mouse</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    html, body { width: 100%; height: 100%; overflow: hidden; user-select: none; }
+
+    #appWindow[data-theme="dark"] {
+      --bg: #000000;
+      --panel: #070709;
+      --sub: #0f0f13;
+      --border: #1f1f26;
+      --text: #ffffff;
+      --muted: #8a8a96;
+      --mouse-body: #0b0b0e;
+      --mouse-stroke: #34343e;
+      --accent: #ffffff;
+      --accent-dark: #e4e4e7;
+      --accent-fg: #000000;
+      --accent-soft: rgba(255, 255, 255, 0.10);
+      --accent-border: rgba(255, 255, 255, 0.35);
+      --danger: #f87171;
+      --warn: #fbbf24;
+    }
+    #appWindow[data-theme="light"] {
+      --bg: #f4f4f5;
+      --panel: #ffffff;
+      --sub: #fafafa;
+      --border: #d4d4d8;
+      --text: #09090b;
+      --muted: #52525b;
+      --mouse-body: #e4e4e7;
+      --mouse-stroke: #71717a;
+      --accent: #09090b;
+      --accent-dark: #27272a;
+      --accent-fg: #ffffff;
+      --accent-soft: rgba(9, 9, 11, 0.08);
+      --accent-border: rgba(9, 9, 11, 0.30);
+      --danger: #dc2626;
+      --warn: #d97706;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+    ::-webkit-scrollbar-corner { background: transparent; }
+
+    #appWindow {
+      width: 100%; height: 100%;
+      background: var(--bg); color: var(--text);
+      border: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    /* Custom Frameless Title Bar */
+    .titlebar {
+      height: 36px; flex-shrink: 0;
+      padding: 0 10px 0 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      cursor: default;
+    }
+    .titlebar-left { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+    .titlebar-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+    .titlebar-controls { display: flex; align-items: center; gap: 4px; }
+    .win-btn {
+      width: 28px; height: 24px; border-radius: 6px; border: none;
+      background: transparent; color: var(--muted);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: 0.15s;
+    }
+    .win-btn:hover { background: var(--sub); color: var(--text); }
+    .win-btn.close:hover { background: rgba(248, 113, 113, 0.18); color: var(--danger); }
+
+    .app-body {
+      flex: 1; min-height: 0;
+      display: flex; gap: 12px; padding: 12px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 190px; flex-shrink: 0;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px; overflow: hidden;
+      background: #09090b; border: 1px solid var(--accent-border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent); font-weight: 700; font-size: 14px; flex-shrink: 0;
+    }
+    .brand h1 { font-size: 14px; font-weight: 700; line-height: 1.2; }
+    .brand span { font-size: 11px; color: var(--muted); }
+
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 11px; border-radius: 9px; border: 1px solid transparent;
+      background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+      transition: 0.15s;
+    }
+    .nav-btn:hover { background: var(--sub); color: var(--text); }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .sidebar-foot { border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .status-btn {
+      width: 100%; padding: 8px 10px; border-radius: 9px;
+      background: var(--sub); border: 1px solid var(--border); color: var(--text);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .status-btn:hover { border-color: var(--accent); }
+    .hint { font-size: 11px; color: var(--muted); text-align: center; }
+    kbd {
+      padding: 1px 5px; border-radius: 4px; background: var(--sub);
+      border: 1px solid var(--border); font-family: Consolas, monospace; font-size: 10px;
+    }
+
+    /* Main Content */
+    .main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+    .view { display: none; height: 100%; width: 100%; min-width: 0; flex-direction: column; gap: 12px; }
+    .view.active { display: flex; }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .panel-title { font-size: 14px; font-weight: 700; }
+    .panel-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Buttons & Inputs */
+    .btn {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-danger { color: var(--danger); }
+    .btn-danger:hover { border-color: var(--danger); }
+    .btn-icon {
+      width: 32px; height: 32px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    select, .input-box {
+      padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--sub); color: var(--text); font-size: 12px; outline: none;
+    }
+    select:focus, .input-box:focus { border-color: var(--accent); }
+
+    /* Device List */
+    .device-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+    .device-card {
+      padding: 12px 14px; border-radius: 11px;
+      background: var(--sub); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .device-card:hover { border-color: var(--accent-border); }
+    .dev-left { min-width: 0; flex: 1; }
+    .dev-top { display: flex; align-items: center; gap: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot.off { background: var(--muted); opacity: 0.45; }
+    .dev-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge {
+      font-size: 11px; padding: 2px 7px; border-radius: 6px;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.custom { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+    .dev-meta { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; }
+    .dev-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Mapping Detail */
+    .detail-bar {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .detail-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .detail-col {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    .mouse-wrap { display: flex; align-items: center; justify-content: center; flex: 1; }
+    .mouse-svg { width: 165px; height: auto; }
+    @keyframes glowPulse {
+      0%, 100% { filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.75)); }
+      50% { filter: drop-shadow(0 0 14px rgba(255, 255, 255, 1)); }
+    }
+    .btn-lit { animation: glowPulse 0.85s ease-in-out infinite; }
+
+    .slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .slot-btn {
+      padding: 9px 10px; border-radius: 10px; text-align: left; cursor: pointer;
+      background: var(--sub); border: 1px solid var(--border); color: var(--text); transition: 0.15s;
+    }
+    .slot-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .slot-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; }
+    .slot-val { font-size: 11px; font-family: Consolas, monospace; color: var(--accent); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .record-box {
+      padding: 10px; border-radius: 10px; background: var(--sub);
+      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;
+    }
+    .record-btn {
+      width: 100%; padding: 10px; border-radius: 8px;
+      border: 1px dashed var(--accent-border); background: transparent;
+      color: var(--text); font-family: Consolas, monospace; font-size: 13px; font-weight: 700;
+      cursor: pointer;
+    }
+    .record-btn:hover { background: var(--accent-soft); }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .preset-btn {
+      padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--sub); color: var(--text); font-size: 11px; font-weight: 600;
+      text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .preset-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+    /* Settings & About */
+    .setting-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 13px 16px; border-radius: 11px; background: var(--sub); border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+    label.setting-row:hover { border-color: var(--muted); }
+    .switch {
+      position: relative; display: inline-flex; align-items: center;
+      width: 38px; height: 22px; flex-shrink: 0; cursor: pointer;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .switch-track {
+      width: 100%; height: 100%; border-radius: 999px;
+      background: var(--panel); border: 1px solid var(--border);
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .switch-track::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--muted); transition: transform 0.18s, background 0.18s;
+    }
+    .switch input:checked + .switch-track {
+      background: var(--accent); border-color: var(--accent);
+    }
+    .switch input:checked + .switch-track::after {
+      transform: translateX(16px); background: var(--accent-fg);
+    }
+    .setting-title { font-size: 12px; font-weight: 700; }
+    .setting-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .seg-group { display: flex; gap: 4px; padding: 3px; border-radius: 8px; background: var(--panel); border: 1px solid var(--border); }
+    .seg-btn { padding: 5px 10px; border-radius: 6px; border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .seg-btn.active { background: var(--accent); color: var(--accent-fg); }
+
+    /* About Page (Telemetry / Profile Card Style) */
+    .about-card { flex-direction: column; justify-content: space-between; gap: 12px; }
+    .about-top { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .about-avatar {
+      width: 58px; height: 58px; border-radius: 12px; object-fit: cover;
+      border: 1px solid var(--border); background: #09090b; flex-shrink: 0;
+    }
+    .about-mono { font-family: Consolas, monospace; font-size: 10px; color: var(--muted); letter-spacing: 0.04em; }
+    .about-section { padding-bottom: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+    .about-label { font-family: Consolas, monospace; font-size: 10px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+    .pill-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill-tag {
+      padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--sub); color: var(--muted);
+    }
+    .pill-tag.lit { background: var(--text); color: var(--bg); border-color: var(--text); }
+    .matrix-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .matrix-card {
+      padding: 9px 10px; border-radius: 9px; background: var(--sub); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow-wrap: break-word;
+    }
+    .matrix-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; }
+    .matrix-bar { height: 2px; border-radius: 2px; background: var(--border); overflow: hidden; }
+    .matrix-fill { height: 100%; background: var(--accent); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 380px; max-height: 420px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .modal-list { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; max-height: 240px; }
+  </style>
+</head>
+<body>
+  <div id="appWindow" data-theme="dark">
+
+    <!-- CUSTOM FRAMELESS TITLE BAR -->
+    <div id="titlebar" class="titlebar">
+      <div class="titlebar-left">
+        <span class="titlebar-dot"></span>
+        <span>TwinKey Mouse</span>
+      </div>
+      <div class="titlebar-controls">
+        <button id="winMinBtn" class="win-btn" title="Minimize">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+            <line x1="2" y1="6" x2="10" y2="6" />
+          </svg>
+        </button>
+        <button id="winCloseBtn" class="win-btn close" title="Sembunyikan ke Tray" data-i18n-title="hideToTray">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <line x1="2.5" y1="2.5" x2="9.5" y2="9.5" />
+            <line x1="9.5" y1="2.5" x2="2.5" y2="9.5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="app-body">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-icon"><img src="../assets/logo.png" alt="TK" style="width:100%; height:100%; object-fit:cover;" /></div>
+          <div>
+            <h1>TwinKey Mouse</h1>
+            <span>v1.0.2</span>
+          </div>
+        </div>
+        <nav class="nav">
+          <button class="nav-btn active" data-page="mapping">🖱️ <span data-i18n="navMapping">Mouse & Mapping</span></button>
+          <button class="nav-btn" data-page="guide">📖 <span data-i18n="navGuide">Panduan</span></button>
+          <button class="nav-btn" data-page="settings">⚙️ <span data-i18n="navSettings">Pengaturan</span></button>
+          <button class="nav-btn" data-page="about">ℹ️ <span data-i18n="navAbout">Tentang</span></button>
+        </nav>
+      </div>
+
+      <div class="sidebar-foot">
+        <button id="pauseBtn" class="status-btn">
+          <span data-i18n="statusLabel">Status</span>
+          <span id="statusText" style="color: var(--accent);">Aktif</span>
+        </button>
+        <div class="hint"><kbd>F8</kbd> <span data-i18n="pauseHint">stop</span></div>
+        <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border); font-size:10px; color:var(--muted); text-align:center;">
+          by <strong style="color:var(--text);">Silentia Labs</strong>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+
+      <!-- VIEW 1A: DEVICE LIST -->
+      <section id="view-list" class="view active panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title" data-i18n="listTitle">Perangkat Mouse Terdeteksi</div>
+            <div class="panel-sub" data-i18n="listSub">Pilih mouse untuk diatur. Hanya mode Custom yang di-remap.</div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button id="showHiddenBtn" class="btn" style="display:none;" data-i18n="showHiddenBtn">Tampilkan Tersembunyi</button>
+            <span id="deviceCount" class="badge">0</span>
+          </div>
+        </div>
+        <div id="deviceList" class="device-list"></div>
+      </section>
+
+      <!-- VIEW 1B: DETAIL MAPPING -->
+      <section id="view-detail" class="view">
+        <div class="detail-bar">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <button id="backBtn" class="btn btn-icon" title="Kembali" data-i18n-title="backTitle">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5" /><path d="M12 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <div style="min-width:0;">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span id="detailName" class="panel-title" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mouse</span>
+                <span id="detailConn" class="badge">USB / Dongle</span>
+              </div>
+              <div id="detailId" class="panel-sub" style="font-family:Consolas,monospace;">VID-PID</div>
+            </div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="font-size:11px; color:var(--muted);" data-i18n="scopeLabel">Berlaku di:</span>
+            <select id="scopeSelect"></select>
+            <button id="pickAppBtn" class="btn" data-i18n="pickAppBtn">Pilih App...</button>
+          </div>
+        </div>
+
+        <div class="detail-grid">
+          <!-- Diagram Mouse -->
+          <div class="detail-col">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; font-weight:700;" data-i18n="diagramTitle">Diagram 2 Tombol Samping</span>
+              <span id="pressBadge" class="badge custom" style="display:none;" data-i18n="pressedBadge">Ditekan!</span>
+            </div>
+
+            <div class="mouse-wrap">
+              <svg viewBox="0 0 260 330" class="mouse-svg">
+                <defs>
+                  <linearGradient id="sideIdle" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#3f3f46" /><stop offset="100%" stop-color="#27272a" />
+                  </linearGradient>
+                  <linearGradient id="sideActive" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ffffff" /><stop offset="100%" stop-color="#d4d4d8" />
+                  </linearGradient>
+                </defs>
+                <path d="M130 24 C130 8, 122 4, 114 0" fill="none" stroke="var(--mouse-stroke)" stroke-width="5" stroke-linecap="round" />
+                <path d="M130 24 C184 24, 212 68, 214 142 C216 226, 200 318, 130 318 C60 318, 44 226, 46 142 C48 68, 76 24, 130 24 Z"
+                      style="fill:var(--mouse-body); stroke:var(--mouse-stroke);" stroke-width="2.5" />
+                <path d="M52 120 Q130 132 208 120" fill="none" stroke="var(--mouse-stroke)" stroke-width="1.8" />
+                <line x1="130" y1="24" x2="130" y2="126" stroke="var(--mouse-stroke)" stroke-width="1.8" />
+                <rect x="120" y="58" width="20" height="42" rx="9" fill="#000000" stroke="var(--mouse-stroke)" stroke-width="2" />
+                <line x1="42" y1="148" x2="14" y2="148" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.65" />
+                <line x1="44" y1="200" x2="14" y2="200" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.65" />
+
+                <g id="svgBtn4" style="cursor:pointer;">
+                  <rect id="rectBtn4" x="39" y="130" width="13" height="36" rx="6" fill="url(#sideIdle)" stroke="#71717a" stroke-width="1.5" />
+                  <circle cx="14" cy="148" r="11" fill="#000000" stroke="#ffffff" stroke-width="1.5" />
+                  <text x="14" y="152" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">4</text>
+                </g>
+
+                <g id="svgBtn5" style="cursor:pointer;">
+                  <rect id="rectBtn5" x="40" y="180" width="13" height="36" rx="6" fill="url(#sideIdle)" stroke="#71717a" stroke-width="1.5" />
+                  <circle cx="14" cy="200" r="11" fill="#000000" stroke="#ffffff" stroke-width="1.5" />
+                  <text x="14" y="204" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">5</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="slot-grid">
+              <button id="slotBtn4" class="slot-btn active">
+                <div class="slot-top"><span>4 • Forward</span><span style="color:var(--muted);">XBtn2</span></div>
+                <div id="slotVal4" class="slot-val">LShift</div>
+              </button>
+              <button id="slotBtn5" class="slot-btn">
+                <div class="slot-top"><span>5 • Backward</span><span style="color:var(--muted);">XBtn1</span></div>
+                <div id="slotVal5" class="slot-val">Mati</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Configurator -->
+          <div class="detail-col">
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              <div>
+                <div style="font-size:11px; font-weight:700; color:var(--accent);" data-i18n="configLabel">Konfigurasi Tombol</div>
+                <div id="configHeading" style="font-size:14px; font-weight:700; margin-top:2px;">Tombol 4 — Forward (XButton2)</div>
+              </div>
+
+              <div class="record-box">
+                <div style="display:flex; justify-content:space-between; font-size:11px;">
+                  <span style="font-weight:600;" data-i18n="recordTitle">Rekam Shortcut Keyboard</span>
+                  <span id="recordHint" style="color:var(--muted);" data-i18n="recordHint">Klik untuk rekam</span>
+                </div>
+                <button id="recordBtn" class="record-btn">LShift</button>
+              </div>
+
+              <div>
+                <div style="font-size:11px; font-weight:600; color:var(--muted); margin-bottom:6px;" data-i18n="presetTitle">Preset Cepat</div>
+                <div id="presetGrid" class="preset-grid"></div>
+              </div>
+            </div>
+
+            <div style="padding-top:10px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="display:flex; gap:6px;">
+                <button id="copyFromBtn" class="btn" data-i18n="copyBtn">Salin dari Mouse Lain</button>
+                <button id="resetMapBtn" class="btn" data-i18n="resetBtn">Reset</button>
+              </div>
+              <span id="saveToast" style="font-size:11px; color:var(--accent); opacity:0; transition:opacity 0.2s;" data-i18n="savedMsg">Tersimpan</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: GUIDE / TUTORIAL -->
+      <section id="view-guide" class="view panel" style="gap:12px;">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title" data-i18n="guideTitle">Panduan Penggunaan</div>
+            <div class="panel-sub" data-i18n="guideSub">Langkah singkat mengatur tombol samping mouse Anda.</div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; overflow-y:auto; padding-right:2px;">
+          <div class="record-box">
+            <div style="font-size:12px; font-weight:700; color:var(--accent);" data-i18n="guideStep1T">1. Pilih Mouse & Aktifkan Custom</div>
+            <p style="font-size:11.5px; color:var(--muted); line-height:1.5;" data-i18n="guideStep1D">
+              Semua mouse yang tercolok muncul otomatis di Mouse & Mapping. Klik tombol Driver agar berubah menjadi Custom, lalu klik Mapping →. Mouse yang dibiarkan Driver tidak akan ikut berubah.
+            </p>
+          </div>
+          <div class="record-box">
+            <div style="font-size:12px; font-weight:700; color:var(--accent);" data-i18n="guideStep2T">2. Atur Tombol 4 & 5</div>
+            <p style="font-size:11.5px; color:var(--muted); line-height:1.5;" data-i18n="guideStep2D">
+              Tekan langsung tombol fisik samping mouse hingga gambar menyala (4: Forward / 5: Backward). Klik Rekam Shortcut lalu tekan tombol keyboard, atau pilih langsung dari Preset Cepat.
+            </p>
+          </div>
+          <div class="record-box">
+            <div style="font-size:12px; font-weight:700; color:var(--accent);" data-i18n="guideStep3T">3. Khusus Game / Aplikasi Tertentu</div>
+            <p style="font-size:11.5px; color:var(--muted); line-height:1.5;" data-i18n="guideStep3D">
+              Di menu "Berlaku di", pilih Global (semua aplikasi) atau pilih file .exe game/aplikasi tertentu. Jika memilih .exe, remap hanya aktif di game itu dan tombol kembali normal di aplikasi lain.
+            </p>
+          </div>
+          <div class="record-box">
+            <div style="font-size:12px; font-weight:700; color:var(--accent);" data-i18n="guideStep4T">4. Mouse 3-Mode (Kabel / Dongle / Bluetooth)</div>
+            <p style="font-size:11.5px; color:var(--muted); line-height:1.5;" data-i18n="guideStep4D">
+              Jika mouse dipakai bergantian lewat Kabel, Dongle, dan Bluetooth dengan ID berbeda, di daftar bisa muncul 2–3 entri. Gunakan "Salin dari Mouse Lain" agar tidak perlu setting ulang dari awal.
+            </p>
+          </div>
+          <div class="record-box">
+            <div style="font-size:12px; font-weight:700; color:var(--accent);" data-i18n="guideStep5T">5. Kembali ke Fungsi Asli (Reset)</div>
+            <p style="font-size:11.5px; color:var(--muted); line-height:1.5;" data-i18n="guideStep5D">
+              Ingin tombol kembali berfungsi sebagai Maju & Mundur biasa? Pilih preset Mati / Forward / Backward, atau klik tombol Reset di halaman Mapping untuk mengembalikan setelan awal mouse.
+            </p>
+          </div>
+          <div class="record-box">
+            <div style="font-size:12px; font-weight:700; color:var(--accent);" data-i18n="guideStep6T">6. Stop Cepat (F8) & System Tray</div>
+            <p style="font-size:11.5px; color:var(--muted); line-height:1.5;" data-i18n="guideStep6D">
+              Tekan F8 kapan saja untuk Stop sementara atau melanjutkan mapping. Menekan ✕ tidak mematikan aplikasi, melainkan menyembunyikannya ke System Tray (dekat jam) agar tetap berjalan di latar belakang.
+            </p>
+          </div>
+          <div class="record-box" style="grid-column: 1 / -1;">
+            <div style="font-size:12px; font-weight:700; color:var(--accent);" data-i18n="guideStep7T">7. Game Admin & Menyala Otomatis</div>
+            <p style="font-size:11.5px; color:var(--muted); line-height:1.5;" data-i18n="guideStep7D">
+              Jika tombol tidak tembus di game tertentu, aktifkan "Jalankan sebagai Administrator" di Pengaturan lalu pilih Restart. Aktifkan "Menyala bersama Windows" agar otomatis aktif saat PC dinyalakan.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SETTINGS -->
+      <section id="view-settings" class="view panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title" data-i18n="settingsTitle">Pengaturan Umum</div>
+            <div class="panel-sub" data-i18n="settingsSub">Atur tampilan, bahasa, dan perilaku aplikasi.</div>
+          </div>
+        </div>
+
+        <div class="setting-list">
+          <div class="setting-row">
+            <div>
+              <div class="setting-title" data-i18n="themeLabel">Tema Tampilan</div>
+              <div class="setting-desc" data-i18n="themeDesc">Pilih mode hitam pekat atau putih bersih.</div>
+            </div>
+            <div class="seg-group">
+              <button id="themeDarkBtn" class="seg-btn active">🌙 <span data-i18n="themeDark">Gelap</span></button>
+              <button id="themeLightBtn" class="seg-btn">☀️ <span data-i18n="themeLight">Putih</span></button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-title" data-i18n="langLabel">Bahasa (Language)</div>
+              <div class="setting-desc" data-i18n="langDesc">Pilih bahasa antarmuka aplikasi.</div>
+            </div>
+            <select id="langSelect">
+              <option value="id">Bahasa Indonesia</option>
+              <option value="en">English</option>
+              <option value="ja">日本語 (Jepang)</option>
+              <option value="zh">中文 (Mandarin)</option>
+              <option value="ko">한국어 (Korea)</option>
+            </select>
+          </div>
+
+          <label class="setting-row" style="cursor:pointer;">
+            <div>
+              <div class="setting-title" data-i18n="autostartLabel">Menyala bersama Windows</div>
+              <div class="setting-desc" data-i18n="autostartDesc">Jalankan otomatis di system tray (/tray) saat startup.</div>
+            </div>
+            <span class="switch">
+              <input id="chkAutostart" type="checkbox" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+
+          <label class="setting-row" style="cursor:pointer;">
+            <div>
+              <div class="setting-title" data-i18n="isolationLabel">Isolasi Antar Mouse (Raw Input)</div>
+              <div class="setting-desc" data-i18n="isolationDesc">Mouse mode Driver tidak ikut ter-remap saat dipakai bersamaan.</div>
+            </div>
+            <span class="switch">
+              <input id="chkIsolation" type="checkbox" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+
+          <label class="setting-row" style="cursor:pointer;">
+            <div>
+              <div class="setting-title" style="display:flex; align-items:center; gap:8px;">
+                <span data-i18n="adminLabel">Jalankan sebagai Administrator</span>
+                <span id="adminStatusBadge" class="badge">Mode Biasa</span>
+              </div>
+              <div class="setting-desc" data-i18n="adminDesc">Diperlukan agar remap bekerja di game/aplikasi berhak akses Admin.</div>
+            </div>
+            <span class="switch">
+              <input id="chkAdmin" type="checkbox" />
+              <span class="switch-track"></span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ABOUT -->
+      <section id="view-about" class="view panel about-card" style="overflow-y:auto; overflow-x:hidden;">
+        <div class="about-top">
+          <img src="../assets/logo.png" alt="TK" class="about-avatar" onerror="this.style.display='none'" />
+          <div style="min-width:0; flex:1;">
+            <div class="about-mono">TWINKEY MOUSE • V1.0.2 • WIN-X64</div>
+            <div style="font-size:17px; font-weight:700; margin-top:2px;">TwinKey Mouse</div>
+            <div style="font-size:12px; color:var(--muted);" data-i18n="aboutSub">Mengatasi Keterbatasan Driver Bawaan Mouse</div>
+            <div class="about-mono" style="margin-top:5px; display:flex; align-items:center; gap:8px;">
+              <span id="aboutLiveDot" style="color:var(--accent);">● Active Engine</span>
+              <span>•</span>
+              <span id="aboutDevSummary">0 connected</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="about-section">
+          <span class="about-label" data-i18n="aboutOriginLabel">TENTANG APLIKASI & LATAR BELAKANG</span>
+          <p style="font-size:11.5px; color:var(--text); line-height:1.55;" data-i18n="aboutGoalBody">
+            TwinKey Mouse adalah utilitas remapper ringan untuk 2 tombol samping mouse (Forward/XButton2 dan Backward/XButton1). Dibuat dari pengalaman pribadi menghadapi keterbatasan driver bawaan mouse yang kaku atau tidak mendukung pemetaan ke tombol keyboard seperti Shift maupun kombinasi shortcut. Aplikasi ini bekerja langsung lewat Windows Raw Input sehingga tetap kompatibel bahkan untuk mouse tanpa driver pabrik.
+          </p>
+          <div class="matrix-grid" style="margin-top:2px;">
+            <div class="matrix-card">
+              <div style="font-size:11px; font-weight:700; color:var(--accent); margin-bottom:3px;" data-i18n="aboutFeat1T">Raw Input & Isolasi</div>
+              <div style="font-size:10.5px; color:var(--muted); line-height:1.45;" data-i18n="aboutFeat1D">Deteksi multi-mouse (USB, Dongle, Bluetooth) secara terpisah tanpa mengganggu mouse mode Driver.</div>
+            </div>
+            <div class="matrix-card">
+              <div style="font-size:11px; font-weight:700; color:var(--accent); margin-bottom:3px;" data-i18n="aboutFeat2T">Remap & Filter App</div>
+              <div style="font-size:10.5px; color:var(--muted); line-height:1.45;" data-i18n="aboutFeat2D">Dukung tahan tombol (LShift/Ctrl/Alt), kombo shortcut, dan profil khusus per aplikasi (.exe).</div>
+            </div>
+            <div class="matrix-card">
+              <div style="font-size:11px; font-weight:700; color:var(--accent); margin-bottom:3px;" data-i18n="aboutFeat3T">Aman & Anti-Nyangkut</div>
+              <div style="font-size:10.5px; color:var(--muted); line-height:1.45;" data-i18n="aboutFeat3D">Otomatis melepas tombol saat Alt+Tab, stop cepat lewat F8, mode System Tray, & opsi Admin.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="about-section" style="border-bottom:none; padding-bottom:0;">
+          <span class="about-label" data-i18n="aboutOrgLabel">OLEH (BY)</span>
+          <div style="background:var(--sub); border:1px solid var(--border); border-radius:12px; overflow:hidden;">
+            <div style="padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                <img src="../assets/silentialabs.png" alt="Silentia Labs" style="width:44px; height:44px; border-radius:10px; border:1px solid var(--border); background:var(--panel); object-fit:cover; flex-shrink:0;" />
+                <div style="min-width:0;">
+                  <div style="font-size:14.5px; font-weight:700; letter-spacing:0.01em;">Silentia Labs</div>
+                  <div class="about-mono" style="margin-top:2px;">silentialabs.vercel.app</div>
+                </div>
+              </div>
+              <button id="btnWebsite" class="btn btn-primary" data-url="https://silentialabs.vercel.app/software/TwinKeyMouse/">Website ↗</button>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding:10px 14px; background:var(--panel); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:11px; min-width:0; flex:1 1 220px; border-left:2px solid var(--border); padding-left:10px;">
+                <img src="../assets/creator.gif" alt="Katsura 自然" style="width:38px; height:38px; border-radius:9px; border:1px solid var(--border); background:var(--sub); object-fit:cover; flex-shrink:0;" onerror="this.src='../assets/logo.png'" />
+                <div style="min-width:0;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span id="creatorName" style="font-size:13px; font-weight:700;">Katsura 自然</span>
+                    <span class="badge" style="font-size:9.5px; padding:1px 6px;" data-i18n="aboutCreatorLabel">DEVELOPER</span>
+                  </div>
+                  <div class="about-mono" style="margin-top:2px;">TwinKey Mouse</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">
+                <button id="btnGithub" class="btn" data-url="https://github.com/zhiif">GitHub ↗</button>
+                <button id="btnLinkedin" class="btn" data-url="https://www.linkedin.com/in/mhd-fekran-nazhif/">LinkedIn ↗</button>
+                <button id="btnDonate" class="btn" data-i18n="btnDonate">♥ Dukung</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding-top:10px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <span class="badge">AutoHotkey v2</span>
+            <span class="badge">WebView2</span>
+            <span class="badge">GNU GPL v2</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="badge" style="font-family:Consolas,monospace;">v1.0.2</span>
+            <button id="btnCheckUpdate" class="btn" style="padding:4px 10px; font-size:11px;" data-i18n="btnCheckUpdate">Cek Update</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+    </div>
+
+    <!-- MODAL: PICK RUNNING APP / RENAME / NOTICE / COPY PROFILE -->
+    <div id="modalBackdrop" class="modal-backdrop">
+      <div class="modal">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span id="modalTitle" class="panel-title">Pilih Aplikasi</span>
+          <button id="modalClose" class="btn">✕</button>
+        </div>
+        <div id="modalList" class="modal-list"></div>
+        <div id="modalFooter" style="display:flex; justify-content:flex-end; gap:8px; padding-top:8px; border-top:1px solid var(--border);"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      id: {
+        navMapping: "Mouse & Mapping", navGuide: "Panduan", navSettings: "Pengaturan", navAbout: "Tentang",
+        guideTitle: "Panduan Penggunaan", guideSub: "Langkah singkat mengatur tombol samping mouse Anda.",
+        guideStep1T: "1. Pilih Mouse & Aktifkan Custom",
+        guideStep1D: "Semua mouse yang tercolok muncul otomatis di Mouse & Mapping. Klik tombol Driver agar berubah menjadi Custom, lalu klik Mapping →. Mouse yang dibiarkan Driver tidak akan ikut berubah.",
+        guideStep2T: "2. Atur Tombol 4 & 5",
+        guideStep2D: "Tekan langsung tombol fisik samping mouse hingga gambar menyala (4: Forward / 5: Backward). Klik Rekam Shortcut lalu tekan tombol keyboard, atau pilih langsung dari Preset Cepat.",
+        guideStep3T: "3. Khusus Game / Aplikasi Tertentu",
+        guideStep3D: "Di menu \"Berlaku di\", pilih Global (semua aplikasi) atau pilih file .exe game/aplikasi tertentu. Jika memilih .exe, remap hanya aktif di game itu dan tombol kembali normal di aplikasi lain.",
+        guideStep4T: "4. Mouse 3-Mode (Kabel / Dongle / Bluetooth)",
+        guideStep4D: "Jika mouse dipakai bergantian lewat Kabel, Dongle, dan Bluetooth dengan ID berbeda, di daftar bisa muncul 2–3 entri. Gunakan \"Salin dari Mouse Lain\" agar tidak perlu setting ulang dari awal.",
+        guideStep5T: "5. Kembali ke Fungsi Asli (Reset)",
+        guideStep5D: "Ingin tombol kembali berfungsi sebagai Maju & Mundur biasa? Pilih preset Mati / Forward / Backward, atau klik tombol Reset di halaman Mapping untuk mengembalikan setelan awal mouse.",
+        guideStep6T: "6. Stop Cepat (F8) & System Tray",
+        guideStep6D: "Tekan F8 kapan saja untuk Stop sementara atau melanjutkan mapping. Menekan ✕ tidak mematikan aplikasi, melainkan menyembunyikannya ke System Tray (dekat jam) agar tetap berjalan di latar belakang.",
+        guideStep7T: "7. Game Admin & Menyala Otomatis",
+        guideStep7D: "Jika tombol tidak tembus di game tertentu, aktifkan \"Jalankan sebagai Administrator\" di Pengaturan lalu pilih Restart. Aktifkan \"Menyala bersama Windows\" agar otomatis aktif saat PC dinyalakan.",
+        statusLabel: "Status", pauseHint: "stop",
+        listTitle: "Perangkat Mouse Terdeteksi", listSub: "Pilih mouse untuk diatur. Hanya mode Custom yang di-remap.",
+        showHiddenBtn: "Tampilkan Tersembunyi", scopeLabel: "Berlaku di:", pickAppBtn: "Pilih App...",
+        diagramTitle: "Diagram 2 Tombol Samping", pressedBadge: "Ditekan!",
+        configLabel: "Konfigurasi Tombol", recordTitle: "Rekam Shortcut Keyboard", recordHint: "Klik untuk rekam",
+        presetTitle: "Preset Cepat", copyBtn: "Salin dari Mouse Lain", resetBtn: "Reset", savedMsg: "Tersimpan",
+        settingsTitle: "Pengaturan Umum", settingsSub: "Atur tampilan, bahasa, dan perilaku aplikasi.",
+        themeLabel: "Tema Tampilan", themeDesc: "Pilih mode hitam pekat atau putih bersih.",
+        langLabel: "Bahasa (Language)", langDesc: "Pilih bahasa antarmuka aplikasi.",
+        autostartLabel: "Menyala bersama Windows", autostartDesc: "Jalankan otomatis di system tray (/tray) saat startup.",
+        isolationLabel: "Isolasi Antar Mouse (Raw Input)", isolationDesc: "Mouse mode Driver tidak ikut ter-remap saat dipakai bersamaan.",
+        adminLabel: "Jalankan sebagai Administrator", adminDesc: "Diperlukan agar remap bekerja di game/aplikasi berhak akses Admin.",
+        aboutSub: "Mengatasi Keterbatasan Driver Bawaan Mouse",
+        aboutOriginLabel: "TENTANG APLIKASI & LATAR BELAKANG", aboutOrgLabel: "OLEH (BY)", aboutCreatorLabel: "PENGEMBANG (DEVELOPER)",
+        aboutGoalBody: "TwinKey Mouse adalah utilitas remapper ringan untuk 2 tombol samping mouse (Forward/XButton2 dan Backward/XButton1). Dibuat dari pengalaman pribadi menghadapi keterbatasan driver bawaan mouse yang kaku atau tidak mendukung pemetaan ke tombol keyboard seperti Shift maupun kombinasi shortcut. Aplikasi ini bekerja langsung lewat Windows Raw Input sehingga tetap kompatibel bahkan untuk mouse tanpa driver pabrik.",
+        aboutFeat1T: "Raw Input & Isolasi", aboutFeat1D: "Deteksi multi-mouse (USB, Dongle, Bluetooth) secara terpisah tanpa mengganggu mouse mode Driver.",
+        aboutFeat2T: "Remap & Filter App", aboutFeat2D: "Dukung tahan tombol (LShift/Ctrl/Alt), kombo shortcut, dan profil khusus per aplikasi (.exe).",
+        aboutFeat3T: "Aman & Anti-Nyangkut", aboutFeat3D: "Otomatis melepas tombol saat Alt+Tab, stop cepat lewat F8, mode System Tray, & opsi Admin.",
+        btnDonate: "♥ Dukung",
+        donateModalTitle: "Traktir Americano ☕",
+        donateModalBody: "TwinKey Mouse dibuat gratis dan tanpa iklan agar masalah tombol samping mouse bisa selesai dengan rapi. Jika aplikasi ini membantu pekerjaan atau gaming Anda, dukung pengembangan lewat segelas Americano agar saya makin semangat merilis update dan proyek bermanfaat lainnya!",
+        donateClose: "Tutup",
+        hideToTray: "Sembunyikan ke Tray", backTitle: "Kembali",
+        themeDark: "Gelap", themeLight: "Putih",
+        statusActive: "Aktif", statusPaused: "Stop",
+        devConnected: "Tersambung", devOff: "Terputus",
+        btnRename: "Ubah Nama", btnHide: "Sembunyi",
+        btnDeleteTitle: "Hapus (saat tidak dicolok)",
+        mapNeedCustom: "Ubah mode ke Custom terlebih dahulu",
+        renameModalTitle: "Ganti Nama Mouse",
+        connectedModalTitle: "Mouse Masih Terhubung",
+        connectedModalMsg: "Cabut dulu mouse ini sebelum dihapus dari daftar.",
+        deleteModalTitle: "Hapus Perangkat?",
+        deleteModalMsg: "Yakin ingin menghapus \"{name}\" ({id}) beserta pengaturannya dari daftar?",
+        scopeGlobal: "Global (Semua Aplikasi)",
+        btn4Heading: "Tombol 4 — Forward (XButton2)",
+        btn5Heading: "Tombol 5 — Backward (XButton1)",
+        btnCancel: "Batal", btnSave: "Simpan", btnOk: "Mengerti", btnDelete: "Hapus",
+        noOtherProfileTitle: "Belum Ada Profil Lain",
+        noOtherProfileMsg: "Belum ada mouse mode Custom lain untuk disalin.",
+        copyModalTitle: "Salin Profil dari Mouse Lain",
+        pickAppModalTitle: "Pilih Aplikasi Target",
+        browseExeBtn: "Browse File .exe...",
+        aboutEngineActive: "● Mesin Aktif", aboutEnginePaused: "● Stop",
+        aboutConnected: "terhubung", aboutSaved: "tersimpan",
+        adminBadgeOn: "Aktif (Admin)", adminBadgeOff: "Mode Biasa",
+        adminRestartTitle: "Restart sebagai Administrator?",
+        adminRestartMsg: "Aplikasi perlu dibuka ulang agar hak akses Administrator langsung aktif. Restart sekarang?",
+        btnRestartNow: "Restart Sekarang",
+        resetModalTitle: "Reset ke Setelan Awal Mouse?",
+        resetModalMsg: "Mapping Tombol 4 & 5 akan dikembalikan ke fungsi asli mouse (Maju & Mundur) dan target aplikasi kembali ke Global.",
+        btnResetConfirm: "Reset Sekarang",
+        btnCheckUpdate: "Cek Update", checkingUpdate: "Memeriksa...",
+        updateAvailableTitle: "Update Tersedia!",
+        updateAvailableMsg: "Versi baru v{latest} tersedia (saat ini v{current}). Buka halaman download sekarang?",
+        updateAvailableAutoMsg: "Versi baru v{latest} tersedia (saat ini v{current}). Unduh dan pasang otomatis sekarang?",
+        btnDownloadUpdate: "Download ↗",
+        btnUpdateAndRestart: "Update & Restart",
+        updateDownloadingTitle: "Memperbarui TwinKey Mouse",
+        updateDownloadingMsg: "Sedang mengunduh installer versi terbaru... Mohon tunggu sebentar.",
+        updateInstallingMsg: "Unduhan selesai! Memasang pembaruan dan memulai ulang aplikasi...",
+        updateDownloadErrorTitle: "Gagal Mengunduh Otomatis",
+        updateDownloadErrorMsg: "Tidak dapat mengunduh pembaruan secara otomatis. Buka halaman download di browser?",
+        updateLatestTitle: "Sudah Versi Terbaru",
+        updateLatestMsg: "Anda sudah menggunakan TwinKey Mouse versi terbaru (v{current}).",
+        updateUnavailableTitle: "Info Update",
+        updateUnavailableMsg: "Versi saat ini: v{current}. Halaman rilis belum tersedia atau tidak ada koneksi internet. Cek profil GitHub?",
+        btnOpenGithub: "Buka GitHub ↗"
+      },
+      en: {
+        navMapping: "Mouse & Mapping", navGuide: "Guide", navSettings: "Settings", navAbout: "About",
+        guideTitle: "User Guide", guideSub: "Quick steps to configure your mouse side buttons.",
+        guideStep1T: "1. Pick Mouse & Enable Custom",
+        guideStep1D: "All plugged-in mice appear automatically under Mouse & Mapping. Click Driver to switch it to Custom, then click Mapping →. Mice left in Driver mode remain untouched.",
+        guideStep2T: "2. Configure Buttons 4 & 5",
+        guideStep2D: "Press your physical mouse side button so the diagram lights up (4: Forward / 5: Backward). Click Record Keyboard Shortcut and press a key, or pick from Quick Presets.",
+        guideStep3T: "3. Specific Game / App Scope",
+        guideStep3D: "Under \"Apply to\", choose Global (all apps) or pick a specific game/app .exe. When an .exe is selected, remapping only applies there and stays normal in other apps.",
+        guideStep4T: "4. Tri-Mode Mice (Cable / Dongle / Bluetooth)",
+        guideStep4D: "If your mouse switches between Cable, Dongle, and Bluetooth with different IDs, 2–3 entries may appear in the list. Use \"Copy from Another Mouse\" so you don't have to reconfigure from scratch.",
+        guideStep5T: "5. Restore Default Mouse Function (Reset)",
+        guideStep5D: "Want the side buttons back to normal Forward & Backward? Select Mati / Forward / Backward preset, or click Reset on the Mapping page to restore defaults.",
+        guideStep6T: "6. Quick Stop (F8) & System Tray",
+        guideStep6D: "Press F8 anytime to temporarily stop or resume remapping. Clicking ✕ hides the app to the System Tray (near the clock) so it keeps running in the background.",
+        guideStep7T: "7. Elevated Games & Auto-Start",
+        guideStep7D: "If remapping doesn't register in a game, enable \"Run as Administrator\" in Settings and choose Restart. Enable \"Start with Windows\" so it launches automatically on boot.",
+        statusLabel: "Status", pauseHint: "pause",
+        listTitle: "Detected Mouse Devices", listSub: "Choose a mouse to configure. Only Custom mode is remapped.",
+        showHiddenBtn: "Show Hidden", scopeLabel: "Apply to:", pickAppBtn: "Pick App...",
+        diagramTitle: "2 Side Buttons Diagram", pressedBadge: "Pressed!",
+        configLabel: "Button Configuration", recordTitle: "Record Keyboard Shortcut", recordHint: "Click to record",
+        presetTitle: "Quick Presets", copyBtn: "Copy from Another Mouse", resetBtn: "Reset", savedMsg: "Saved",
+        settingsTitle: "General Settings", settingsSub: "Customize theme, language, and app behavior.",
+        themeLabel: "Appearance Theme", themeDesc: "Choose pure black or clean white mode.",
+        langLabel: "Language", langDesc: "Select interface language.",
+        autostartLabel: "Start with Windows", autostartDesc: "Run automatically in system tray (/tray) at startup.",
+        isolationLabel: "Per-Mouse Isolation (Raw Input)", isolationDesc: "Driver-mode mice will not be remapped when used together.",
+        adminLabel: "Run as Administrator", adminDesc: "Required for games/apps running with elevated privileges.",
+        aboutSub: "Built to Overcome Stock Mouse Driver Limitations",
+        aboutOriginLabel: "ABOUT THE APP & BACKGROUND", aboutOrgLabel: "BY", aboutCreatorLabel: "DEVELOPER",
+        aboutGoalBody: "TwinKey Mouse is a lightweight remapper utility for the 2 mouse side buttons (Forward/XButton2 and Backward/XButton1). Born from personal frustration with rigid stock mouse drivers that lack support for keyboard modifiers like Shift or custom shortcuts, it works directly via Windows Raw Input—even on mice without any manufacturer driver.",
+        aboutFeat1T: "Raw Input & Isolation", aboutFeat1D: "Detects multiple mice (USB, Dongle, Bluetooth) independently without affecting Driver-mode mice.",
+        aboutFeat2T: "Remap & App Filter", aboutFeat2D: "Supports key holds (LShift/Ctrl/Alt), shortcut combos, and per-application (.exe) profiles.",
+        aboutFeat3T: "Safe & Anti-Stuck", aboutFeat3D: "Auto-releases held keys on Alt+Tab, quick stop via F8, System Tray mode, & Admin support.",
+        btnDonate: "♥ Donate",
+        donateModalTitle: "Buy Me an Americano ☕",
+        donateModalBody: "TwinKey Mouse is free and ad-free so your mouse side buttons just work. If this utility helps your workflow or gaming, consider supporting development with an Americano to keep future updates and new projects flowing!",
+        donateClose: "Close",
+        hideToTray: "Hide to Tray", backTitle: "Back",
+        themeDark: "Dark", themeLight: "Light",
+        statusActive: "Active", statusPaused: "Paused",
+        devConnected: "Connected", devOff: "Disconnected",
+        btnRename: "Rename", btnHide: "Hide",
+        btnDeleteTitle: "Delete (when unplugged)",
+        mapNeedCustom: "Switch mode to Custom first",
+        renameModalTitle: "Rename Mouse",
+        connectedModalTitle: "Mouse Still Connected",
+        connectedModalMsg: "Unplug this mouse before removing it from the list.",
+        deleteModalTitle: "Delete Device?",
+        deleteModalMsg: "Remove \"{name}\" ({id}) and its settings from the list?",
+        scopeGlobal: "Global (All Apps)",
+        btn4Heading: "Button 4 — Forward (XButton2)",
+        btn5Heading: "Button 5 — Backward (XButton1)",
+        btnCancel: "Cancel", btnSave: "Save", btnOk: "Got it", btnDelete: "Delete",
+        noOtherProfileTitle: "No Other Profiles",
+        noOtherProfileMsg: "No other Custom-mode mouse is available to copy from.",
+        copyModalTitle: "Copy Profile from Another Mouse",
+        pickAppModalTitle: "Select Target Application",
+        browseExeBtn: "Browse .exe File...",
+        aboutEngineActive: "● Active Engine", aboutEnginePaused: "● Paused",
+        aboutConnected: "connected", aboutSaved: "saved",
+        adminBadgeOn: "Active (Admin)", adminBadgeOff: "Standard Mode",
+        adminRestartTitle: "Restart as Administrator?",
+        adminRestartMsg: "The app needs to restart so Administrator privileges take effect immediately. Restart now?",
+        btnRestartNow: "Restart Now",
+        resetModalTitle: "Reset to Mouse Defaults?",
+        resetModalMsg: "Buttons 4 & 5 will be restored to the mouse's original Forward & Backward behavior and app scope reset to Global.",
+        btnResetConfirm: "Reset Now",
+        btnCheckUpdate: "Check Update", checkingUpdate: "Checking...",
+        updateAvailableTitle: "Update Available!",
+        updateAvailableMsg: "A new version v{latest} is available (current v{current}). Open the download page now?",
+        updateAvailableAutoMsg: "A new version v{latest} is available (current v{current}). Download and install automatically now?",
+        btnDownloadUpdate: "Download ↗",
+        btnUpdateAndRestart: "Update & Restart",
+        updateDownloadingTitle: "Updating TwinKey Mouse",
+        updateDownloadingMsg: "Downloading the latest installer... Please wait a moment.",
+        updateInstallingMsg: "Download complete! Installing update and restarting...",
+        updateDownloadErrorTitle: "Automatic Download Failed",
+        updateDownloadErrorMsg: "Could not download the update automatically. Open the download page in your browser?",
+        updateLatestTitle: "Up to Date",
+        updateLatestMsg: "You are already running the latest TwinKey Mouse (v{current}).",
+        updateUnavailableTitle: "Update Info",
+        updateUnavailableMsg: "Current version: v{current}. Release page is not available yet or no internet connection. Open GitHub profile?",
+        btnOpenGithub: "Open GitHub ↗"
+      },
+      ja: {
+        navMapping: "マウス設定", navGuide: "ガイド", navSettings: "設定", navAbout: "情報",
+        guideTitle: "使い方ガイド", guideSub: "サイドボタンを設定する簡単な手順。",
+        guideStep1T: "1. マウス選択とCustom有効化",
+        guideStep1D: "接続中のマウスは「マウス設定」に自動表示されます。「Driver」をクリックして「Custom」に切り替え、「Mapping →」を開きます。Driverのままのマウスには影響しません。",
+        guideStep2T: "2. ボタン4・5を設定",
+        guideStep2D: "サイドボタンを実際に押して図を点灯させます（4: 進む / 5: 戻る）。ショートカット記録を押してキーを入力するか、プリセットから選択してください。",
+        guideStep3T: "3. 特定のゲーム・アプリに限定",
+        guideStep3D: "「対象」でグローバル（全アプリ）または特定の .exe を指定できます。.exeを指定するとそのアプリ内だけでリマップが有効になり、他では通常通り動作します。",
+        guideStep4T: "4. 3モード接続 (有線 / ドングル / Bluetooth)",
+        guideStep4D: "有線・ドングル・Bluetoothで異なるIDが認識される場合、一覧に2〜3件表示されます。「他のマウスからコピー」を使えば設定をやり直す必要がありません。",
+        guideStep5T: "5. 本来の機能へ戻す (リセット)",
+        guideStep5D: "通常の「進む・戻る」に戻したい場合は、プリセットの Mati / Forward / Backward を選ぶか、Mapping画面の「リセット」をクリックしてください。",
+        guideStep6T: "6. 素早く停止 (F8) とトレイ常駐",
+        guideStep6D: "F8キーでいつでも一時停止・再開できます。✕ を押しても終了せずシステムトレイ（時計の近く）に格納され、バックグラウンドで動作し続けます。",
+        guideStep7T: "7. 管理者権限と自動起動",
+        guideStep7D: "一部のゲームで反応しない場合は、設定で「管理者として実行」をオンにして再起動してください。「Windows起動時に実行」でPC起動時に自動で有効になります。",
+        statusLabel: "状態", pauseHint: "一時停止",
+        listTitle: "検出されたマウス一覧", listSub: "設定するマウスを選択してください。Customモードのみ有効です。",
+        showHiddenBtn: "非表示を再表示", scopeLabel: "対象:", pickAppBtn: "アプリ選択...",
+        diagramTitle: "サイドボタン図", pressedBadge: "押下中!",
+        configLabel: "ボタン設定", recordTitle: "ショートカット記録", recordHint: "クリックして記録",
+        presetTitle: "プリセット", copyBtn: "他のマウスからコピー", resetBtn: "リセット", savedMsg: "保存しました",
+        settingsTitle: "一般設定", settingsSub: "テーマ、言語、アプリの動作を設定します。",
+        themeLabel: "テーマ", themeDesc: "ピュアブラックまたはライトモードを選択。",
+        langLabel: "言語 (Language)", langDesc: "表示言語を選択してください。",
+        autostartLabel: "Windows起動時に実行", autostartDesc: "起動時にトレイ (/tray) で自動実行します。",
+        isolationLabel: "マウス個別分離 (Raw Input)", isolationDesc: "Driverモードのマウスは同時に使用してもリマップされません。",
+        adminLabel: "管理者として実行", adminDesc: "管理者権限で動くゲーム等に必要です。",
+        aboutSub: "純正マウスドライバの制限を補うために開発",
+        aboutOriginLabel: "アプリ概要と開発の背景", aboutOrgLabel: "提供 (BY)", aboutCreatorLabel: "開発者 (DEVELOPER)",
+        aboutGoalBody: "TwinKey Mouseは、マウスの2つのサイドボタン（進む/XButton2・戻る/XButton1）を柔軟に割り当てられる軽量リマッパーです。Shiftキーや任意のショートカットに対応できない純正ドライバの不便さから生まれ、Windows Raw Inputで直接動作するためドライバ不要のマウスでも利用できます。",
+        aboutFeat1T: "Raw Input & 個別分離", aboutFeat1D: "複数マウス（有線・ドングル・Bluetooth）を個別認識し、Driverモードのマウスに影響しません。",
+        aboutFeat2T: "リマップ & アプリ限定", aboutFeat2D: "キー長押し（LShift/Ctrl/Alt）、ショートカット組合せ、アプリ別（.exe）プロファイルに対応。",
+        aboutFeat3T: "安全 & キー固着防止", aboutFeat3D: "Alt+Tab時の自動キー解放、F8で素早く停止、トレイ常駐、管理者権限に対応。",
+        btnDonate: "♥ 支援する",
+        donateModalTitle: "アメリカーノで応援 ☕",
+        donateModalBody: "TwinKey Mouseは広告なしの完全無料アプリです。作業やゲームのお役に立てたなら、今後のアップデートや新しいプロジェクト開発の励みに、アメリカーノ一杯分の応援をいただけると嬉しいです！",
+        donateClose: "閉じる",
+        hideToTray: "トレイに格納", backTitle: "戻る",
+        themeDark: "ダーク", themeLight: "ライト",
+        statusActive: "有効", statusPaused: "一時停止",
+        devConnected: "接続中", devOff: "未接続",
+        btnRename: "名前変更", btnHide: "非表示",
+        btnDeleteTitle: "削除（未接続時のみ）",
+        mapNeedCustom: "先にCustomモードへ切り替えてください",
+        renameModalTitle: "マウス名を変更",
+        connectedModalTitle: "マウスが接続されています",
+        connectedModalMsg: "リストから削除する前にマウスを取り外してください。",
+        deleteModalTitle: "デバイスを削除しますか？",
+        deleteModalMsg: "「{name}」({id}) とその設定をリストから削除しますか？",
+        scopeGlobal: "グローバル（すべてのアプリ）",
+        btn4Heading: "ボタン 4 — 進む (XButton2)",
+        btn5Heading: "ボタン 5 — 戻る (XButton1)",
+        btnCancel: "キャンセル", btnSave: "保存", btnOk: "了解", btnDelete: "削除",
+        noOtherProfileTitle: "他のプロファイルがありません",
+        noOtherProfileMsg: "コピー元となる他のCustomモードのマウスがありません。",
+        copyModalTitle: "他のマウスからプロファイルをコピー",
+        pickAppModalTitle: "対象アプリを選択",
+        browseExeBtn: ".exe ファイルを参照...",
+        aboutEngineActive: "● エンジン稼働中", aboutEnginePaused: "● 一時停止中",
+        aboutConnected: "接続中", aboutSaved: "保存済み",
+        adminBadgeOn: "有効 (管理者)", adminBadgeOff: "通常モード",
+        adminRestartTitle: "管理者として再起動しますか？",
+        adminRestartMsg: "管理者権限をすぐに有効にするにはアプリの再起動が必要です。今すぐ再起動しますか？",
+        btnRestartNow: "今すぐ再起動",
+        resetModalTitle: "マウスの初期設定に戻しますか？",
+        resetModalMsg: "ボタン4・5の割り当てをマウス本来の機能（進む・戻る）に戻し、対象アプリをグローバルにリセットします。",
+        btnResetConfirm: "リセットする",
+        btnCheckUpdate: "アップデート確認", checkingUpdate: "確認中...",
+        updateAvailableTitle: "アップデートがあります！",
+        updateAvailableMsg: "新しいバージョン v{latest} が利用可能です（現在 v{current}）。ダウンロードページを開きますか？",
+        updateAvailableAutoMsg: "新しいバージョン v{latest} が利用可能です（現在 v{current}）。今すぐ自動ダウンロードして更新しますか？",
+        btnDownloadUpdate: "ダウンロード ↗",
+        btnUpdateAndRestart: "更新して再起動",
+        updateDownloadingTitle: "TwinKey Mouse を更新中",
+        updateDownloadingMsg: "最新インストーラーをダウンロードしています... しばらくお待ちください。",
+        updateInstallingMsg: "ダウンロード完了！更新をインストールして再起動しています...",
+        updateDownloadErrorTitle: "自動ダウンロードに失敗しました",
+        updateDownloadErrorMsg: "自動ダウンロードできませんでした。ブラウザでダウンロードページを開きますか？",
+        updateLatestTitle: "最新バージョンです",
+        updateLatestMsg: "お使いの TwinKey Mouse（v{current}）は最新です。",
+        updateUnavailableTitle: "アップデート情報",
+        updateUnavailableMsg: "現在のバージョン: v{current}。リリースページが未公開か、インターネット接続がありません。GitHubを開きますか？",
+        btnOpenGithub: "GitHub を開く ↗"
+      },
+      zh: {
+        navMapping: "鼠标与映射", navGuide: "教程", navSettings: "设置", navAbout: "关于",
+        guideTitle: "使用教程", guideSub: "快速配置鼠标侧键的步骤。",
+        guideStep1T: "1. 选择鼠标并开启 Custom",
+        guideStep1D: "已连接的鼠标会自动显示在“鼠标与映射”中。点击 Driver 切换为 Custom，再点击 Mapping →。保持 Driver 模式的鼠标不受影响。",
+        guideStep2T: "2. 设置按键 4 和 5",
+        guideStep2D: "直接按下鼠标物理侧键使示意图亮起（4: 前进 / 5: 后退）。点击录制快捷键并按下键盘按键，或从快捷预设中选择。",
+        guideStep3T: "3. 指定特定游戏或应用",
+        guideStep3D: "在“应用于”中可选择全局（所有应用）或指定某个 .exe 程序。选择 .exe 后，映射仅在该游戏/应用中生效，其他软件保持正常。",
+        guideStep4T: "4. 三模鼠标（有线 / 接收器 / 蓝牙）",
+        guideStep4D: "如果鼠标切换有线、接收器和蓝牙时识别出不同 ID，列表中会出现 2–3 条记录。使用“从其他鼠标复制”即可一键同步，无需重新设置。",
+        guideStep5T: "5. 恢复鼠标默认功能（重置）",
+        guideStep5D: "想恢复为普通的前进/后退功能？选择 Mati / Forward / Backward 预设，或点击映射页面右下角的“重置”即可恢复默认。",
+        guideStep6T: "6. 快速停止 (F8) 与托盘驻留",
+        guideStep6D: "随时按 F8 暂停或恢复映射。点击 ✕ 不会退出程序，而是隐藏到系统托盘（时间旁）在后台继续运行。",
+        guideStep7T: "7. 管理员权限与开机自启",
+        guideStep7D: "若在部分游戏中无效，请在设置中开启“以管理员身份运行”并重启。开启“开机自启”可在电脑开机后自动生效。",
+        statusLabel: "状态", pauseHint: "暂停",
+        listTitle: "检测到的鼠标设备", listSub: "选择要配置的鼠标。仅 Custom 模式会生效。",
+        showHiddenBtn: "显示已隐藏", scopeLabel: "应用于:", pickAppBtn: "选择应用...",
+        diagramTitle: "侧键示意图", pressedBadge: "已按下!",
+        configLabel: "按键配置", recordTitle: "录制键盘快捷键", recordHint: "点击录制",
+        presetTitle: "快捷预设", copyBtn: "从其他鼠标复制", resetBtn: "重置", savedMsg: "已保存",
+        settingsTitle: "常规设置", settingsSub: "设置界面主题、语言及应用行为。",
+        themeLabel: "外观主题", themeDesc: "选择纯黑或浅色模式。",
+        langLabel: "语言 (Language)", langDesc: "选择界面显示语言。",
+        autostartLabel: "开机自启", autostartDesc: "随 Windows 启动并最小化到托盘 (/tray)。",
+        isolationLabel: "多鼠标隔离 (Raw Input)", isolationDesc: "同时使用时，Driver 模式的鼠标不会被误映射。",
+        adminLabel: "以管理员身份运行", adminDesc: "某些需要管理员权限的游戏需要开启此项。",
+        aboutSub: "为突破原厂鼠标驱动限制而打造",
+        aboutOriginLabel: "应用介绍与开发背景", aboutOrgLabel: "出品 (BY)", aboutCreatorLabel: "开发者 (DEVELOPER)",
+        aboutGoalBody: "TwinKey Mouse 是一款轻量级鼠标双侧键（前进/XButton2 与后退/XButton1）重映射工具。源于原厂驱动功能受限、无法灵活映射 Shift 或键盘组合键的痛点，它基于 Windows Raw Input 直接运行，即使是没有官方驱动的鼠标也能直接使用。",
+        aboutFeat1T: "Raw Input 隔离", aboutFeat1D: "独立识别多只鼠标（有线、接收器、蓝牙），不会干扰 Driver 模式的鼠标。",
+        aboutFeat2T: "映射与分应用生效", aboutFeat2D: "支持按住修饰键（LShift/Ctrl/Alt）、组合快捷键以及按应用（.exe）独立配置。",
+        aboutFeat3T: "安全防卡键", aboutFeat3D: "切换窗口（Alt+Tab）自动释放按键、F8 快速启停、系统托盘驻留及管理员模式。",
+        btnDonate: "♥ 赞助支持",
+        donateModalTitle: "请我喝杯美式咖啡 ☕",
+        donateModalBody: "TwinKey Mouse 完全免费且无广告。如果这款小工具提升了您的办公或游戏体验，欢迎请开发者喝杯美式咖啡，您的支持是我持续更新和创作更多实用项目的动力！",
+        donateClose: "关闭",
+        hideToTray: "隐藏到托盘", backTitle: "返回",
+        themeDark: "深色", themeLight: "浅色",
+        statusActive: "运行中", statusPaused: "已暂停",
+        devConnected: "已连接", devOff: "未连接",
+        btnRename: "重命名", btnHide: "隐藏",
+        btnDeleteTitle: "删除（未连接时可用）",
+        mapNeedCustom: "请先切换为 Custom 模式",
+        renameModalTitle: "重命名鼠标",
+        connectedModalTitle: "鼠标仍处于连接状态",
+        connectedModalMsg: "从列表中删除前请先拔掉该鼠标。",
+        deleteModalTitle: "删除设备？",
+        deleteModalMsg: "确定要从列表中删除“{name}”({id}) 及其配置吗？",
+        scopeGlobal: "全局（所有应用）",
+        btn4Heading: "按键 4 — 前进 (XButton2)",
+        btn5Heading: "按键 5 — 后退 (XButton1)",
+        btnCancel: "取消", btnSave: "保存", btnOk: "知道了", btnDelete: "删除",
+        noOtherProfileTitle: "暂无其他配置",
+        noOtherProfileMsg: "没有其他处于 Custom 模式的鼠标可供复制。",
+        copyModalTitle: "从其他鼠标复制配置",
+        pickAppModalTitle: "选择目标应用",
+        browseExeBtn: "浏览 .exe 文件...",
+        aboutEngineActive: "● 引擎运行中", aboutEnginePaused: "● 已暂停",
+        aboutConnected: "已连接", aboutSaved: "已保存",
+        adminBadgeOn: "已启用 (管理员)", adminBadgeOff: "普通模式",
+        adminRestartTitle: "以管理员身份重启？",
+        adminRestartMsg: "需要重新启动应用才能使管理员权限立即生效。是否立即重启？",
+        btnRestartNow: "立即重启",
+        resetModalTitle: "恢复鼠标默认设置？",
+        resetModalMsg: "按键 4 和 5 将恢复为鼠标原生的前进与后退功能，应用范围将重置为全局。",
+        btnResetConfirm: "立即重置",
+        btnCheckUpdate: "检查更新", checkingUpdate: "检查中...",
+        updateAvailableTitle: "发现新版本！",
+        updateAvailableMsg: "新版本 v{latest} 已发布（当前 v{current}）。是否立即前往下载页面？",
+        updateAvailableAutoMsg: "新版本 v{latest} 已发布（当前 v{current}）。是否立即自动下载并安装更新？",
+        btnDownloadUpdate: "前往下载 ↗",
+        btnUpdateAndRestart: "更新并重启",
+        updateDownloadingTitle: "正在更新 TwinKey Mouse",
+        updateDownloadingMsg: "正在下载最新安装程序... 请稍候。",
+        updateInstallingMsg: "下载完成！正在安装更新并重启应用...",
+        updateDownloadErrorTitle: "自动下载失败",
+        updateDownloadErrorMsg: "无法自动下载更新。是否在浏览器中打开下载页面？",
+        updateLatestTitle: "已是最新版本",
+        updateLatestMsg: "您当前使用的 TwinKey Mouse（v{current}）已是最新版本。",
+        updateUnavailableTitle: "更新提示",
+        updateUnavailableMsg: "当前版本：v{current}。暂未找到发布页面或网络连接不可用，是否打开 GitHub 主页查看？",
+        btnOpenGithub: "打开 GitHub ↗"
+      },
+      ko: {
+        navMapping: "마우스 및 매핑", navGuide: "가이드", navSettings: "설정", navAbout: "정보",
+        guideTitle: "사용 가이드", guideSub: "마우스 측면 버튼을 설정하는 간단한 방법.",
+        guideStep1T: "1. 마우스 선택 및 Custom 활성화",
+        guideStep1D: "연결된 마우스는 '마우스 및 매핑'에 자동 표시됩니다. Driver 버튼을 눌러 Custom으로 바꾼 뒤 Mapping →을 여세요. Driver 상태 마우스는 변경되지 않습니다.",
+        guideStep2T: "2. 버튼 4·5 설정",
+        guideStep2D: "측면 버튼을 눌러 도식에 불이 들어오게 한 뒤(4: 앞으로 / 5: 뒤로), 단축키 녹화를 눌러 키를 입력하거나 빠른 프리셋을 선택하세요.",
+        guideStep3T: "3. 특정 게임·앱 전용 적용",
+        guideStep3D: "'적용 대상'에서 전역(모든 앱) 또는 특정 .exe 파일을 선택할 수 있습니다. .exe를 선택하면 해당 앱에서만 매핑이 작동하고 다른 앱에서는 기본 기능으로 동작합니다.",
+        guideStep4T: "4. 3모드 마우스 (유선 / 동글 / 블루투스)",
+        guideStep4D: "유선·동글·블루투스 연결 시 ID가 다르면 목록에 2~3개가 표시될 수 있습니다. '다른 마우스에서 복사'를 사용하면 처음부터 다시 설정할 필요가 없습니다.",
+        guideStep5T: "5. 기본 기능으로 복원 (초기화)",
+        guideStep5D: "원래 앞으로/뒤로 기능으로 돌리려면 Mati / Forward / Backward 프리셋을 선택하거나 매핑 화면의 '초기화' 버튼을 누르세요.",
+        guideStep6T: "6. 빠른 정지 (F8) 및 트레이",
+        guideStep6D: "언제든 F8로 매핑을 일시 정지/재개할 수 있습니다. ✕를 눌러도 종료되지 않고 시스템 트레이(시계 옆)로 숨겨져 백그라운드에서 실행됩니다.",
+        guideStep7T: "7. 관리자 권한 및 자동 실행",
+        guideStep7D: "특정 게임에서 작동하지 않으면 설정에서 '관리자 권한으로 실행'을 켜고 재시작하세요. 'Windows 시작 시 자동 실행'을 켜면 부팅 시 자동 실행됩니다.",
+        statusLabel: "상태", pauseHint: "일시정지",
+        listTitle: "감지된 마우스 장치", listSub: "설정할 마우스를 선택하세요. Custom 모드만 리매핑됩니다.",
+        showHiddenBtn: "숨긴 장치 표시", scopeLabel: "적용 대상:", pickAppBtn: "앱 선택...",
+        diagramTitle: "측면 버튼 도식", pressedBadge: "눌림!",
+        configLabel: "버튼 설정", recordTitle: "키보드 단축키 녹화", recordHint: "클릭하여 녹화",
+        presetTitle: "빠른 프리셋", copyBtn: "다른 마우스에서 복사", resetBtn: "초기화", savedMsg: "저장됨",
+        settingsTitle: "일반 설정", settingsSub: "테마, 언어 및 앱 동작을 설정합니다.",
+        themeLabel: "화면 테마", themeDesc: "퓨어 블랙 또는 화이트 모드를 선택하세요.",
+        langLabel: "언어 (Language)", langDesc: "인터페이스 언어를 선택하세요.",
+        autostartLabel: "Windows 시작 시 자동 실행", autostartDesc: "시작 시 시스템 트레이(/tray)로 자동 실행합니다.",
+        isolationLabel: "마우스별 격리 (Raw Input)", isolationDesc: "Driver 모드 마우스는 함께 사용해도 리매핑되지 않습니다.",
+        adminLabel: "관리자 권한으로 실행", adminDesc: "관리자 권한이 필요한 게임에서 입력이 작동하도록 합니다.",
+        aboutSub: "기본 마우스 드라이버의 한계를 극복하기 위해 제작",
+        aboutOriginLabel: "앱 소개 및 제작 배경", aboutOrgLabel: "제공 (BY)", aboutCreatorLabel: "개발자 (DEVELOPER)",
+        aboutGoalBody: "TwinKey Mouse는 마우스 측면 2버튼(앞으로/XButton2, 뒤로/XButton1)을 자유롭게 재설정하는 경량 유틸리티입니다. Shift 키나 단축키 매핑이 제한적인 기본 드라이버의 불편함에서 출발했으며, Windows Raw Input으로 동작해 전용 드라이버가 없는 마우스에서도 바로 사용할 수 있습니다.",
+        aboutFeat1T: "Raw Input 분리", aboutFeat1D: "여러 마우스(유선·동글·블루투스)를 개별 인식하여 Driver 모드 마우스에 영향을 주지 않습니다.",
+        aboutFeat2T: "리매핑 및 앱별 필터", aboutFeat2D: "키 유지(LShift/Ctrl/Alt), 조합 단축키, 특정 앱(.exe) 전용 프로필을 지원합니다.",
+        aboutFeat3T: "안전 및 키 끼임 방지", aboutFeat3D: "Alt+Tab 시 자동 키 해제, F8 빠른 정지, 시스템 트레이 실행 및 관리자 권한을 지원합니다.",
+        btnDonate: "♥ 후원하기",
+        donateModalTitle: "아메리카노 한 잔 후원하기 ☕",
+        donateModalBody: "TwinKey Mouse는 광고 없이 무료로 제공됩니다. 작업이나 게임에 도움이 되었다면, 앞으로의 업데이트와 새로운 프로젝트를 이어갈 수 있도록 아메리카노 한 잔으로 응원해 주세요!",
+        donateClose: "닫기",
+        hideToTray: "트레이로 숨기기", backTitle: "뒤로",
+        themeDark: "다크", themeLight: "라이트",
+        statusActive: "활성", statusPaused: "일시정지",
+        devConnected: "연결됨", devOff: "연결 안 됨",
+        btnRename: "이름 변경", btnHide: "숨기기",
+        btnDeleteTitle: "삭제 (연결 해제 시)",
+        mapNeedCustom: "먼저 Custom 모드로 전환하세요",
+        renameModalTitle: "마우스 이름 변경",
+        connectedModalTitle: "마우스가 연결되어 있습니다",
+        connectedModalMsg: "목록에서 삭제하기 전에 마우스 연결을 해제하세요.",
+        deleteModalTitle: "장치를 삭제할까요?",
+        deleteModalMsg: "\"{name}\" ({id}) 및 설정을 목록에서 삭제하시겠습니까?",
+        scopeGlobal: "전역 (모든 앱)",
+        btn4Heading: "버튼 4 — 앞으로 (XButton2)",
+        btn5Heading: "버튼 5 — 뒤로 (XButton1)",
+        btnCancel: "취소", btnSave: "저장", btnOk: "확인", btnDelete: "삭제",
+        noOtherProfileTitle: "다른 프로필 없음",
+        noOtherProfileMsg: "복사할 수 있는 다른 Custom 모드 마우스가 없습니다.",
+        copyModalTitle: "다른 마우스에서 프로필 복사",
+        pickAppModalTitle: "대상 앱 선택",
+        browseExeBtn: ".exe 파일 찾아보기...",
+        aboutEngineActive: "● 엔진 활성", aboutEnginePaused: "● 일시정지됨",
+        aboutConnected: "연결됨", aboutSaved: "저장됨",
+        adminBadgeOn: "활성 (관리자)", adminBadgeOff: "일반 모드",
+        adminRestartTitle: "관리자 권한으로 다시 시작할까요?",
+        adminRestartMsg: "관리자 권한을 즉시 적용하려면 앱을 다시 시작해야 합니다. 지금 다시 시작할까요?",
+        btnRestartNow: "지금 다시 시작",
+        resetModalTitle: "마우스 기본 설정으로 초기화할까요?",
+        resetModalMsg: "버튼 4와 5의 매핑이 마우스 원래 기능(앞으로·뒤로)으로 돌아가고 적용 대상이 전역으로 초기화됩니다.",
+        btnResetConfirm: "지금 초기화",
+        btnCheckUpdate: "업데이트 확인", checkingUpdate: "확인 중...",
+        updateAvailableTitle: "업데이트 가능!",
+        updateAvailableMsg: "새 버전 v{latest}을(를) 사용할 수 있습니다 (현재 v{current}). 다운로드 페이지를 열까요?",
+        updateAvailableAutoMsg: "새 버전 v{latest}을(를) 사용할 수 있습니다 (현재 v{current}). 지금 자동으로 다운로드하여 업데이트할까요?",
+        btnDownloadUpdate: "다운로드 ↗",
+        btnUpdateAndRestart: "업데이트 및 재시작",
+        updateDownloadingTitle: "TwinKey Mouse 업데이트 중",
+        updateDownloadingMsg: "최신 설치 프로그램을 다운로드하는 중입니다... 잠시만 기다려 주세요.",
+        updateInstallingMsg: "다운로드 완료! 업데이트를 설치하고 앱을 다시 시작합니다...",
+        updateDownloadErrorTitle: "자동 다운로드 실패",
+        updateDownloadErrorMsg: "업데이트를 자동으로 다운로드하지 못했습니다. 브라우저에서 다운로드 페이지를 열까요?",
+        updateLatestTitle: "최신 버전입니다",
+        updateLatestMsg: "현재 사용 중인 TwinKey Mouse(v{current})가 최신 버전입니다.",
+        updateUnavailableTitle: "업데이트 안내",
+        updateUnavailableMsg: "현재 버전: v{current}. 릴리스 페이지가 아직 없거나 인터넷 연결이 없습니다. GitHub 프로필을 열까요?",
+        btnOpenGithub: "GitHub 열기 ↗"
+      }
+    };
+
+    const presets = ["LShift", "LCtrl", "LAlt", "Space", "Ctrl + C", "Ctrl + V", "Media Play/Pause", "Forward", "Backward", "Mati"];
+    let state = { paused: false, settings: { theme: "dark", lang: "id", autostart: 0, isolation: 1, runAsAdmin: 0 }, devices: [] };
+    let activePage = "mapping";
+    let subView = "list";
+    let selectedId = "";
+    let selectedBtn = 4;
+    let recording = false;
+
+    const el = (id) => document.getElementById(id);
+    const send = (obj) => {
+      if (window.chrome && window.chrome.webview)
+        window.chrome.webview.postMessage(obj);
+    };
+    const currentDevice = () => state.devices.find(d => d.id === selectedId) || state.devices[0];
+    const t = (key, vars = {}) => {
+      const lang = (state.settings && state.settings.lang) || "id";
+      const dict = i18n[lang] || i18n.id;
+      let str = dict[key] || i18n.id[key] || key;
+      for (const [k, v] of Object.entries(vars))
+        str = str.replaceAll(`{${k}}`, v);
+      return str;
+    };
+
+    function applyThemeAndLang() {
+      const s = state.settings || {};
+      const theme = s.theme || "dark";
+      const lang = s.lang || "id";
+      el("appWindow").setAttribute("data-theme", theme);
+      el("themeDarkBtn").className = "seg-btn " + (theme === "dark" ? "active" : "");
+      el("themeLightBtn").className = "seg-btn " + (theme === "light" ? "active" : "");
+      el("langSelect").value = lang;
+      el("chkAutostart").checked = !!Number(s.autostart);
+      el("chkIsolation").checked = !!Number(s.isolation);
+      el("chkAdmin").checked = !!Number(s.runAsAdmin);
+      const admBadge = el("adminStatusBadge");
+      admBadge.textContent = state.isAdmin ? t("adminBadgeOn") : t("adminBadgeOff");
+      admBadge.className = "badge" + (state.isAdmin ? " custom" : "");
+
+      const dict = i18n[lang] || i18n.id;
+      document.querySelectorAll("[data-i18n]").forEach(n => {
+        const k = n.getAttribute("data-i18n");
+        if (dict[k]) n.textContent = dict[k];
+      });
+      document.querySelectorAll("[data-i18n-title]").forEach(n => {
+        const k = n.getAttribute("data-i18n-title");
+        if (dict[k]) n.title = dict[k];
+      });
+    }
+
+    function renderViews() {
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.page === activePage);
+      });
+      el("view-list").classList.toggle("active", activePage === "mapping" && subView === "list");
+      el("view-detail").classList.toggle("active", activePage === "mapping" && subView === "detail");
+      el("view-guide").classList.toggle("active", activePage === "guide");
+      el("view-settings").classList.toggle("active", activePage === "settings");
+      el("view-about").classList.toggle("active", activePage === "about");
+
+      el("statusText").textContent = state.paused ? t("statusPaused") : t("statusActive");
+      el("statusText").style.color = state.paused ? "var(--warn)" : "var(--accent)";
+
+      send({ action: "setCapturing", value: activePage === "mapping" && subView === "detail" });
+    }
+
+    function renderDeviceList() {
+      const list = el("deviceList");
+      list.innerHTML = "";
+      const visible = state.devices.filter(d => d.mode !== "Sembunyi");
+      const hiddenCount = state.devices.length - visible.length;
+      el("showHiddenBtn").style.display = hiddenCount > 0 ? "inline-block" : "none";
+      el("deviceCount").textContent = `${visible.length} mouse`;
+
+      visible.forEach(d => {
+        const isCustom = d.mode === "Custom";
+        const card = document.createElement("div");
+        card.className = "device-card";
+
+        const left = document.createElement("div");
+        left.className = "dev-left";
+        left.innerHTML = `
+          <div class="dev-top">
+            <span class="dot ${d.connected ? "on" : "off"}"></span>
+            <span class="dev-name">${d.name}</span>
+            <span class="badge">${d.conn}</span>
+          </div>
+          <div class="dev-meta">
+            <span>${d.connected ? t("devConnected") : t("devOff")}</span>
+            <span>•</span>
+            <span style="font-family:Consolas,monospace;">${d.id}</span>
+            ${isCustom ? `<span>•</span><span style="color:var(--accent);">4: ${d.btn4} | 5: ${d.btn5}</span>` : ""}
+          </div>
+        `;
+
+        const actions = document.createElement("div");
+        actions.className = "dev-actions";
+
+        const modeBtn = document.createElement("button");
+        modeBtn.className = "btn";
+        if (isCustom) modeBtn.style.cssText = "border-color:var(--accent-border); color:var(--accent);";
+        modeBtn.textContent = isCustom ? "Custom" : "Driver";
+        modeBtn.onclick = () => send({ action: "setMode", id: d.id, mode: isCustom ? "Driver" : "Custom" });
+
+        const renBtn = document.createElement("button");
+        renBtn.className = "btn";
+        renBtn.textContent = t("btnRename");
+        renBtn.onclick = () => {
+          openInputModal(t("renameModalTitle"), d.name, (val) => {
+            send({ action: "rename", id: d.id, name: val });
+          });
+        };
+
+        const hideBtn = document.createElement("button");
+        hideBtn.className = "btn";
+        hideBtn.textContent = t("btnHide");
+        hideBtn.onclick = () => send({ action: "hide", id: d.id });
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn btn-danger";
+        delBtn.textContent = "✕";
+        delBtn.title = t("btnDeleteTitle");
+        delBtn.onclick = () => {
+          if (d.connected) return openNoticeModal(t("connectedModalTitle"), t("connectedModalMsg"));
+          openConfirmModal(
+            t("deleteModalTitle"),
+            t("deleteModalMsg", { name: d.name, id: d.id }),
+            () => send({ action: "delete", id: d.id })
+          );
+        };
+
+        const mapBtn = document.createElement("button");
+        if (isCustom) {
+          mapBtn.className = "btn btn-primary";
+          mapBtn.textContent = "Mapping →";
+          mapBtn.onclick = () => {
+            selectedId = d.id;
+            subView = "detail";
+            renderAll();
+          };
+        } else {
+          mapBtn.className = "btn";
+          mapBtn.style.cssText = "opacity:0.4; cursor:not-allowed;";
+          mapBtn.disabled = true;
+          mapBtn.textContent = "Mapping →";
+          mapBtn.title = t("mapNeedCustom");
+        }
+
+        actions.append(modeBtn, renBtn, hideBtn, delBtn, mapBtn);
+        card.append(left, actions);
+        list.appendChild(card);
+      });
+    }
+
+    function renderDetail() {
+      const d = currentDevice();
+      if (!d) return;
+      el("detailName").textContent = d.name;
+      el("detailConn").textContent = d.conn;
+      el("detailId").textContent = `${d.id} • ${d.mode}`;
+
+      const sel = el("scopeSelect");
+      sel.innerHTML = `<option value="global">${t("scopeGlobal")}</option>`;
+      if (d.scope && d.scope !== "global") {
+        sel.add(new Option(d.scope, d.scope));
+      }
+      sel.value = d.scope || "global";
+
+      el("slotVal4").textContent = d.btn4;
+      el("slotVal5").textContent = d.btn5;
+      el("slotBtn4").classList.toggle("active", selectedBtn === 4);
+      el("slotBtn5").classList.toggle("active", selectedBtn === 5);
+
+      el("rectBtn4").setAttribute("fill", selectedBtn === 4 ? "url(#sideActive)" : "url(#sideIdle)");
+      el("rectBtn5").setAttribute("fill", selectedBtn === 5 ? "url(#sideActive)" : "url(#sideIdle)");
+
+      el("configHeading").textContent = selectedBtn === 4
+        ? t("btn4Heading")
+        : t("btn5Heading");
+
+      const val = selectedBtn === 4 ? d.btn4 : d.btn5;
+      if (!recording) el("recordBtn").textContent = val;
+
+      const grid = el("presetGrid");
+      grid.innerHTML = "";
+      presets.forEach(p => {
+        const b = document.createElement("button");
+        b.className = "preset-btn" + (val === p ? " active" : "");
+        b.textContent = p;
+        b.onclick = () => saveMapping(p);
+        grid.appendChild(b);
+      });
+    }
+
+    function saveMapping(val) {
+      const d = currentDevice();
+      if (!d) return;
+      recording = false;
+      send({ action: "setMapping", id: d.id, button: selectedBtn, value: val });
+      flashSaved();
+    }
+
+    function flashPressed(btnNum) {
+      selectedBtn = btnNum;
+      renderDetail();
+      const rect = el(`rectBtn${btnNum}`);
+      const badge = el("pressBadge");
+      rect.classList.add("btn-lit");
+      rect.setAttribute("fill", "url(#sideActive)");
+      badge.style.display = "inline-block";
+      setTimeout(() => {
+        rect.classList.remove("btn-lit");
+        badge.style.display = "none";
+        renderDetail();
+      }, 850);
+    }
+
+    function flashSaved() {
+      const t = el("saveToast");
+      t.style.opacity = "1";
+      setTimeout(() => t.style.opacity = "0", 1400);
+    }
+
+    // Modal helpers
+    function openModal(title, items, footerBtns = []) {
+      el("modalTitle").textContent = title;
+      const list = el("modalList");
+      list.innerHTML = "";
+      items.forEach(it => {
+        const b = document.createElement("button");
+        b.className = "btn";
+        b.style.cssText = "text-align:left; display:flex; justify-content:space-between; width:100%; padding:9px 11px;";
+        b.innerHTML = `<span>${it.label}</span><span style="color:var(--muted); font-family:Consolas,monospace;">${it.sub || ""}</span>`;
+        b.onclick = () => { closeModal(); it.onClick(); };
+        list.appendChild(b);
+      });
+      const foot = el("modalFooter");
+      foot.innerHTML = "";
+      footerBtns.forEach(fb => {
+        const b = document.createElement("button");
+        b.className = "btn " + (fb.primary ? "btn-primary" : "");
+        b.textContent = fb.label;
+        b.onclick = () => { closeModal(); fb.onClick(); };
+        foot.appendChild(b);
+      });
+      el("modalBackdrop").classList.add("open");
+    }
+    function closeModal() { el("modalBackdrop").classList.remove("open"); }
+    el("modalClose").onclick = closeModal;
+
+    function openInputModal(title, defaultVal, onSave) {
+      el("modalTitle").textContent = title;
+      const list = el("modalList");
+      list.innerHTML = "";
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "input-box";
+      inp.style.cssText = "width:100%; padding:10px 12px; font-size:13px;";
+      inp.value = defaultVal || "";
+      list.appendChild(inp);
+
+      const foot = el("modalFooter");
+      foot.innerHTML = "";
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "btn";
+      cancelBtn.textContent = t("btnCancel");
+      cancelBtn.onclick = closeModal;
+
+      const saveBtn = document.createElement("button");
+      saveBtn.className = "btn btn-primary";
+      saveBtn.textContent = t("btnSave");
+      const submit = () => {
+        const v = inp.value.trim();
+        if (v) { closeModal(); onSave(v); }
+      };
+      saveBtn.onclick = submit;
+      inp.onkeydown = (e) => {
+        if (e.key === "Enter") submit();
+        if (e.key === "Escape") closeModal();
+      };
+      foot.append(cancelBtn, saveBtn);
+      el("modalBackdrop").classList.add("open");
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    }
+
+    function openNoticeModal(title, message) {
+      el("modalTitle").textContent = title;
+      const list = el("modalList");
+      list.innerHTML = `<p style="font-size:12px; color:var(--muted); line-height:1.5;">${message}</p>`;
+      const foot = el("modalFooter");
+      foot.innerHTML = "";
+      const okBtn = document.createElement("button");
+      okBtn.className = "btn btn-primary";
+      okBtn.textContent = t("btnOk");
+      okBtn.onclick = closeModal;
+      foot.appendChild(okBtn);
+      el("modalBackdrop").classList.add("open");
+    }
+
+    function openProgressModal(title, message) {
+      el("modalTitle").textContent = title;
+      el("modalList").innerHTML = `<p id="progressModalMsg" style="font-size:12px; color:var(--muted); line-height:1.5;">${message}</p>`;
+      el("modalFooter").innerHTML = "";
+      el("modalBackdrop").classList.add("open");
+    }
+
+    function openConfirmModal(title, message, onConfirm, confirmLabel = "", isDanger = true) {
+      el("modalTitle").textContent = title;
+      const list = el("modalList");
+      list.innerHTML = `<p style="font-size:12px; color:var(--muted); line-height:1.5;">${message}</p>`;
+      const foot = el("modalFooter");
+      foot.innerHTML = "";
+      const cancelBtn = document.createElement("button");
+      cancelBtn.className = "btn";
+      cancelBtn.textContent = t("btnCancel");
+      cancelBtn.onclick = closeModal;
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.className = "btn " + (isDanger ? "btn-danger" : "btn-primary");
+      if (isDanger) confirmBtn.style.borderColor = "var(--danger)";
+      confirmBtn.textContent = confirmLabel || t("btnDelete");
+      confirmBtn.onclick = () => { closeModal(); onConfirm(); };
+
+      foot.append(cancelBtn, confirmBtn);
+      el("modalBackdrop").classList.add("open");
+    }
+
+    function openDonateModal() {
+      el("modalTitle").textContent = t("donateModalTitle");
+      const list = el("modalList");
+      list.innerHTML = "";
+      const msg = document.createElement("p");
+      msg.style.cssText = "font-size:12px; color:var(--muted); line-height:1.55; margin-bottom:10px;";
+      msg.textContent = t("donateModalBody");
+      list.appendChild(msg);
+
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex; gap:8px;";
+      const links = [
+        { name: "SociaBuzz ↗", url: "https://sociabuzz.com/surafound/tribe" },
+        { name: "Saweria ↗", url: "https://saweria.co/Surafound" },
+        { name: "Trakteer ↗", url: "https://trakteer.id/surafound" }
+      ];
+      links.forEach(item => {
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.style.cssText = "flex:1; justify-content:center;";
+        btn.textContent = item.name;
+        btn.onclick = () => send({ action: "openUrl", url: item.url });
+        row.appendChild(btn);
+      });
+      list.appendChild(row);
+
+      const foot = el("modalFooter");
+      foot.innerHTML = "";
+      const closeBtn = document.createElement("button");
+      closeBtn.className = "btn btn-primary";
+      closeBtn.textContent = t("donateClose");
+      closeBtn.onclick = closeModal;
+      foot.appendChild(closeBtn);
+      el("modalBackdrop").classList.add("open");
+    }
+
+    // Events
+    document.querySelectorAll(".nav-btn").forEach(b => {
+      b.onclick = () => {
+        activePage = b.dataset.page;
+        if (activePage === "mapping") subView = "list";
+        renderAll();
+      };
+    });
+    el("backBtn").onclick = () => { subView = "list"; renderAll(); };
+    el("titlebar").addEventListener("mousedown", (e) => {
+      if (e.button === 0 && !e.target.closest(".win-btn"))
+        send({ action: "windowDrag" });
+    });
+    el("winMinBtn").onclick = () => send({ action: "windowMinimize" });
+    el("winCloseBtn").onclick = () => send({ action: "windowClose" });
+    el("pauseBtn").onclick = () => send({ action: "togglePause" });
+    el("showHiddenBtn").onclick = () => send({ action: "showAllHidden" });
+    el("svgBtn4").onclick = () => flashPressed(4);
+    el("svgBtn5").onclick = () => flashPressed(5);
+    el("slotBtn4").onclick = () => { selectedBtn = 4; renderDetail(); };
+    el("slotBtn5").onclick = () => { selectedBtn = 5; renderDetail(); };
+
+    el("scopeSelect").onchange = (e) => {
+      const d = currentDevice();
+      if (d) send({ action: "setScope", id: d.id, scope: e.target.value });
+    };
+
+    el("pickAppBtn").onclick = () => send({ action: "listRunningApps" });
+
+    el("copyFromBtn").onclick = () => {
+      const d = currentDevice();
+      if (!d) return;
+      const others = state.devices.filter(x => x.id !== d.id && x.mode === "Custom");
+      if (!others.length) return openNoticeModal(t("noOtherProfileTitle"), t("noOtherProfileMsg"));
+      openModal(t("copyModalTitle"), others.map(o => ({
+        label: o.name,
+        sub: `${o.btn4} | ${o.btn5}`,
+        onClick: () => send({ action: "copyProfile", targetId: d.id, sourceId: o.id })
+      })));
+    };
+
+    el("resetMapBtn").onclick = () => {
+      const d = currentDevice();
+      if (!d) return;
+      openConfirmModal(
+        t("resetModalTitle"),
+        t("resetModalMsg"),
+        () => {
+          recording = false;
+          send({ action: "resetMapping", id: d.id });
+          flashSaved();
+        },
+        t("btnResetConfirm"),
+        false
+      );
+    };
+
+    el("recordBtn").onclick = () => {
+      recording = !recording;
+      el("recordBtn").textContent = recording ? "..." : (selectedBtn === 4 ? currentDevice()?.btn4 : currentDevice()?.btn5);
+    };
+
+    // Settings Events
+    function pushSettings(patch) {
+      Object.assign(state.settings, patch);
+      applyThemeAndLang();
+      send({ action: "saveSettings", settings: state.settings });
+    }
+    el("themeDarkBtn").onclick = () => pushSettings({ theme: "dark" });
+    el("themeLightBtn").onclick = () => pushSettings({ theme: "light" });
+    el("langSelect").onchange = (e) => pushSettings({ lang: e.target.value });
+    el("chkAutostart").onchange = (e) => pushSettings({ autostart: e.target.checked ? 1 : 0 });
+    el("chkIsolation").onchange = (e) => pushSettings({ isolation: e.target.checked ? 1 : 0 });
+    el("chkAdmin").onchange = (e) => {
+      const checked = e.target.checked ? 1 : 0;
+      pushSettings({ runAsAdmin: checked });
+      if (checked && !state.isAdmin) {
+        openConfirmModal(
+          t("adminRestartTitle"),
+          t("adminRestartMsg"),
+          () => send({ action: "restartAsAdmin" }),
+          t("btnRestartNow"),
+          false
+        );
+      }
+    };
+    el("btnGithub").onclick = (e) => send({ action: "openUrl", url: e.currentTarget.dataset.url });
+    el("btnWebsite").onclick = (e) => send({ action: "openUrl", url: e.currentTarget.dataset.url });
+    el("btnLinkedin").onclick = (e) => send({ action: "openUrl", url: e.currentTarget.dataset.url });
+    el("btnDonate").onclick = () => openDonateModal();
+    el("btnCheckUpdate").onclick = () => {
+      const btn = el("btnCheckUpdate");
+      btn.disabled = true;
+      btn.textContent = t("checkingUpdate");
+      send({ action: "checkUpdate" });
+    };
+
+    // Key recording
+    window.addEventListener("keydown", (e) => {
+      if (!recording) return;
+      e.preventDefault();
+      const parts = [];
+      if (e.ctrlKey && e.key !== "Control") parts.push("Ctrl");
+      if (e.altKey && e.key !== "Alt") parts.push("Alt");
+      if (e.shiftKey && e.key !== "Shift") parts.push("Shift");
+      let k = e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+      if (["Control", "Shift", "Alt"].includes(k)) k = "L" + k;
+      else parts.push(k);
+      saveMapping(parts.length ? parts.join(" + ") : k);
+    });
+
+    // Block default browser Back/Forward on mouse side buttons inside WebView2
+    ["mousedown", "mouseup", "auxclick"].forEach(evt => {
+      window.addEventListener(evt, (e) => {
+        if (e.button === 3 || e.button === 4) {
+          e.preventDefault();
+          if (evt === "mousedown" && activePage === "mapping" && subView === "detail") {
+            flashPressed(e.button === 4 ? 4 : 5);
+          }
+        }
+      });
+    });
+
+    // Receive messages from AHK
+    if (window.chrome && window.chrome.webview) {
+      window.chrome.webview.addEventListener("message", (e) => {
+        const msg = e.data;
+        if (!msg || !msg.type) return;
+        if (msg.type === "state") {
+          state = msg;
+          if (!selectedId && state.devices.length) selectedId = state.devices[0].id;
+          renderAll();
+        } else if (msg.type === "buttonPress") {
+          if (activePage === "mapping" && subView === "detail")
+            flashPressed(msg.button);
+        } else if (msg.type === "navigate" && msg.page) {
+          activePage = msg.page;
+          if (activePage === "mapping") subView = "list";
+          renderAll();
+        } else if (msg.type === "runningApps") {
+          const d = currentDevice();
+          openModal(
+            t("pickAppModalTitle"),
+            msg.apps.map(a => ({
+              label: a.title,
+              sub: a.exe,
+              onClick: () => d && send({ action: "setScope", id: d.id, scope: a.exe })
+            })),
+            [{
+              label: t("browseExeBtn"),
+              primary: true,
+              onClick: () => d && send({ action: "browseExe", id: d.id })
+            }]
+          );
+        } else if (msg.type === "updateResult") {
+          const btn = el("btnCheckUpdate");
+          btn.disabled = false;
+          btn.textContent = t("btnCheckUpdate");
+          if (msg.status === "available") {
+            if (msg.downloadUrl) {
+              openConfirmModal(
+                t("updateAvailableTitle"),
+                t("updateAvailableAutoMsg", { latest: msg.latest, current: msg.current }),
+                () => {
+                  openProgressModal(t("updateDownloadingTitle"), t("updateDownloadingMsg"));
+                  send({ action: "downloadAndUpdate", downloadUrl: msg.downloadUrl });
+                },
+                t("btnUpdateAndRestart"),
+                false
+              );
+            } else {
+              openConfirmModal(
+                t("updateAvailableTitle"),
+                t("updateAvailableMsg", { latest: msg.latest, current: msg.current }),
+                () => send({ action: "openUrl", url: msg.url }),
+                t("btnDownloadUpdate"),
+                false
+              );
+            }
+          } else if (msg.status === "latest") {
+            openNoticeModal(t("updateLatestTitle"), t("updateLatestMsg", { current: msg.current }));
+          } else {
+            openConfirmModal(
+              t("updateUnavailableTitle"),
+              t("updateUnavailableMsg", { current: msg.current }),
+              () => send({ action: "openUrl", url: msg.url }),
+              t("btnOpenGithub"),
+              false
+            );
+          }
+        } else if (msg.type === "updateDownloadStatus") {
+          if (msg.status === "downloading") {
+            const p = el("progressModalMsg");
+            if (p) p.textContent = t("updateDownloadingMsg");
+          } else if (msg.status === "installing") {
+            const p = el("progressModalMsg");
+            if (p) p.textContent = t("updateInstallingMsg");
+          } else if (msg.status === "error") {
+            openConfirmModal(
+              t("updateDownloadErrorTitle"),
+              t("updateDownloadErrorMsg"),
+              () => send({ action: "openUrl", url: msg.url }),
+              t("btnDownloadUpdate"),
+              false
+            );
+          }
+        }
+      });
+    }
+
+    function renderAll() {
+      applyThemeAndLang();
+      renderViews();
+      renderDeviceList();
+      renderDetail();
+      const connCount = state.devices.filter(d => d.connected).length;
+      el("aboutDevSummary").textContent = `${connCount} ${t("aboutConnected")} • ${state.devices.length} ${t("aboutSaved")}`;
+      el("aboutLiveDot").textContent = state.paused ? t("aboutEnginePaused") : t("aboutEngineActive");
+      el("aboutLiveDot").style.color = state.paused ? "var(--warn)" : "var(--accent)";
+    }
+
+    renderAll();
+    send({ action: "ready" });
+  </script>
+</body>
+</html>

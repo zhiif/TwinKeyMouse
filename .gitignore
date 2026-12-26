@@ -1,0 +1,6 @@
+data/
+dist/
+_build/
+site/
+*.exe
+*.log

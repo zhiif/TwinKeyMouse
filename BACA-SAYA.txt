@@ -1,0 +1,40 @@
+============================================================
+  TwinKey Mouse v1.0.0 — Side-Button Remapper (Windows)
+  by Katsura 自然
+============================================================
+
+Terima kasih telah menggunakan TwinKey Mouse!
+Aplikasi ini dibuat untuk memetakan ulang 2 tombol samping
+mouse (Tombol 4 Forward & Tombol 5 Backward) ke tombol
+keyboard seperti Shift, Ctrl, Alt, maupun kombinasi
+shortcut — tanpa memerlukan driver bawaan pabrik mouse.
+
+------------------------------------------------------------
+CARA PENGGUNAAN SINGKAT
+------------------------------------------------------------
+1. Buka TwinKey Mouse dari Desktop atau Start Menu.
+2. Di menu "Mouse & Mapping", ubah mode mouse dari
+   [Driver] menjadi [Custom], lalu klik [Mapping ->].
+3. Tekan tombol samping fisik mouse (4 atau 5) hingga
+   diagram menyala, lalu pilih Preset Cepat atau klik
+   [Rekam Shortcut Keyboard].
+4. Gunakan menu "Berlaku di" jika ingin mapping hanya
+   aktif di game/aplikasi (.exe) tertentu saja.
+5. Tekan tombol [F8] kapan saja untuk Stop / Lanjut.
+6. Menutup jendela (X) akan menyembunyikan aplikasi ke
+   System Tray (ikon kecil dekat jam Windows) agar tetap
+   berjalan di latar belakang.
+
+------------------------------------------------------------
+CATATAN WINDOWS SMARTSCREEN
+------------------------------------------------------------
+Jika muncul layar biru "Windows protected your PC" saat
+pertama kali menjalankan installer atau aplikasi:
+Klik [More info] -> [Run anyway].
+
+------------------------------------------------------------
+TAUTAN
+------------------------------------------------------------
+- GitHub   : https://github.com/zhiif
+- LinkedIn : https://www.linkedin.com/in/mhd-fekran-nazhif/
+- Lisensi  : GNU GPL v2 (lihat license.txt)
