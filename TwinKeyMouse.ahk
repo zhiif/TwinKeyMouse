@@ -1,6 +1,14 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Force
 
+;@Ahk2Exe-SetName TwinKey Mouse
+;@Ahk2Exe-SetDescription TwinKey Mouse — Side-Button Remapper
+;@Ahk2Exe-SetVersion 1.0.3.0
+;@Ahk2Exe-SetProductVersion 1.0.3.0
+;@Ahk2Exe-SetCompanyName Silentia Labs
+;@Ahk2Exe-SetCopyright Copyright © 2026 Silentia Labs
+;@Ahk2Exe-SetOrigFilename TwinKeyMouse.exe
+
 #Include "%A_ScriptDir%\lib\WebView2.ahk"
 #Include "%A_ScriptDir%\src\Json.ahk"
 #Include "%A_ScriptDir%\src\ConfigStore.ahk"
