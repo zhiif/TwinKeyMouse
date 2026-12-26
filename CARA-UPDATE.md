@@ -1,6 +1,6 @@
 # Panduan Update & Rilis Versi Baru TwinKey Mouse
 
-Dokumen ini berisi langkah-langkah standar untuk merilis versi baru **TwinKey Mouse** (misalnya dari `1.0.0` ke `1.0.1`) sekaligus memperbarui website dan endpoint cek update di **Vercel** (`https://silentialabs.vercel.app/software/TwinKeyMouse/`).
+Dokumen ini berisi langkah-langkah standar untuk merilis versi baru **TwinKey Mouse** (misalnya dari `1.0.0` ke `1.0.1`) sekaligus memperbarui website dan endpoint cek update di **Vercel** (`https://silentialabs.my.id/software/TwinKeyMouse/`).
 
 ---
 
@@ -59,8 +59,8 @@ $icon    = ".\assets\logo.ico"
    ```json
    {
      "version": "1.0.1",
-     "url": "https://silentialabs.vercel.app/software/TwinKeyMouse/",
-     "downloadUrl": "https://silentialabs.vercel.app/software/TwinKeyMouse/downloads/TwinKeyMouse-Setup-v1.0.1.exe",
+     "url": "https://silentialabs.my.id/software/TwinKeyMouse/",
+     "downloadUrl": "https://github.com/zhiif/TwinKeyMouse/releases/download/v1.0.1/TwinKeyMouse-Setup-v1.0.1.exe",
      "notes": "Catatan perubahan versi 1.0.1."
    }
    ```
@@ -76,13 +76,13 @@ npx -y vercel deploy ".\site" --name silentialabs --prod --yes
 ```
 
 Setelah selesai, pastikan endpoint publik merespons **HTTP 200**:
-- Halaman web: `https://silentialabs.vercel.app/software/TwinKeyMouse/`
-- Cek update JSON: `https://silentialabs.vercel.app/software/TwinKeyMouse/version.json`
-- File installer: `https://silentialabs.vercel.app/software/TwinKeyMouse/downloads/TwinKeyMouse-Setup-v1.0.1.exe`
+- Halaman web: `https://silentialabs.my.id/software/TwinKeyMouse/`
+- Cek update JSON: `https://silentialabs.my.id/software/TwinKeyMouse/version.json`
+- File installer: `https://github.com/zhiif/TwinKeyMouse/releases/download/v1.0.1/TwinKeyMouse-Setup-v1.0.1.exe`
 
 ---
 
 ## 5. Efek di Sisi Pengguna
 
-- Pengguna versi lama yang menekan **Cek Update** di halaman **Tentang** akan melihat popup **"Update Tersedia (v1.0.1)"** dan diarahkan ke `https://silentialabs.vercel.app/software/TwinKeyMouse/`.
+- Pengguna versi lama yang menekan **Cek Update** di halaman **Tentang** akan melihat popup **"Update Tersedia (v1.0.1)"** dan diarahkan ke `https://silentialabs.my.id/software/TwinKeyMouse/`.
 - Saat menjalankan installer versi baru, proses `TwinKeyMouse.exe` yang masih berjalan otomatis ditutup, file aplikasi diperbarui, dan pengaturan pengguna di `data\TwinKeyMouse.ini` **tidak tertimpa**.

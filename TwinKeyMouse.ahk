@@ -8,9 +8,9 @@
 #Include "%A_ScriptDir%\src\HotkeyEngine.ahk"
 
 ; Globals
-global APP_VERSION := "1.0.2"
-global UPDATE_API_URL := "https://silentialabs.vercel.app/software/TwinKeyMouse/version.json"
-global FALLBACK_UPDATE_URL := "https://silentialabs.vercel.app/software/TwinKeyMouse/"
+global APP_VERSION := "1.0.3"
+global UPDATE_API_URL := "https://silentialabs.my.id/software/TwinKeyMouse/version.json"
+global FALLBACK_UPDATE_URL := "https://silentialabs.my.id/software/TwinKeyMouse/"
 global assetRoot := InitAssetRoot()
 global cfg := ConfigStore(A_ScriptDir)
 

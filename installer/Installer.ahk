@@ -4,7 +4,7 @@
 #Include "..\lib\WebView2.ahk"
 #Include "..\src\Json.ahk"
 
-global APP_VER := "1.0.2"
+global APP_VER := "1.0.3"
 global tempRoot := A_Temp "\TwinKeyMouseSetup_" A_TickCount
 DirCreate(tempRoot)
 
