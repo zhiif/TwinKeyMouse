@@ -79,12 +79,17 @@ class DeviceManager {
 
             id := StrUpper(m[1] "-" m[2])
             connType := this._DetectConnType(path)
-            newHandles[hDev] := id
 
-            if !this.config.devices.Has(id)
-                this.config.EnsureDevice(id, this._GetProductName(path, id, connType), connType)
-            else
+            if !this.config.devices.Has(id) {
+                prodName := this._GetProductName(path, id, connType)
+                if RegExMatch(prodName, "i)\bkeyboard\b")
+                    continue
+                this.config.EnsureDevice(id, prodName, connType)
+            } else {
                 this.config.EnsureDevice(id, "", connType)
+            }
+
+            newHandles[hDev] := id
 
             if !newConn.Has(id) {
                 newConn[id] := true

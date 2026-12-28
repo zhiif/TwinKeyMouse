@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "url": "https://github.com/zhiif/TwinKeyMouse/releases/latest",
-  "downloadUrl": "https://github.com/zhiif/TwinKeyMouse/releases/latest/download/TwinKeyMouse-Setup-v1.0.0.exe",
-  "notes": "Rilis awal TwinKey Mouse v1.0.0."
+  "version": "1.0.4",
+  "url": "https://silentialabs.my.id/software/TwinKeyMouse/",
+  "downloadUrl": "https://github.com/zhiif/TwinKeyMouse/releases/download/v1.0.4/TwinKeyMouse-Setup-v1.0.4.exe",
+  "notes": "Ikon monokrom selaras dengan Multi Clicker dan filter otomatis agar keyboard gaming tidak ikut terdeteksi sebagai mouse."
 }
