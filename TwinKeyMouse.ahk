@@ -3,8 +3,8 @@
 
 ;@Ahk2Exe-SetName TwinKey Mouse
 ;@Ahk2Exe-SetDescription TwinKey Mouse — Side-Button Remapper
-;@Ahk2Exe-SetVersion 1.0.5.0
-;@Ahk2Exe-SetProductVersion 1.0.5.0
+;@Ahk2Exe-SetVersion 1.0.6.0
+;@Ahk2Exe-SetProductVersion 1.0.6.0
 ;@Ahk2Exe-SetCompanyName Silentia Labs
 ;@Ahk2Exe-SetCopyright Copyright © 2026 Silentia Labs
 ;@Ahk2Exe-SetOrigFilename TwinKeyMouse.exe
@@ -16,7 +16,7 @@
 #Include "%A_ScriptDir%\src\HotkeyEngine.ahk"
 
 ; Globals
-global APP_VERSION := "1.0.5"
+global APP_VERSION := "1.0.6"
 global UPDATE_API_URL := "https://silentialabs.my.id/software/TwinKeyMouse/version.json"
 global FALLBACK_UPDATE_URL := "https://silentialabs.my.id/software/TwinKeyMouse/"
 global assetRoot := InitAssetRoot()
@@ -30,7 +30,6 @@ InitAssetRoot() {
     DirCreate(root "\ui")
     FileInstall("assets\logo.ico", root "\assets\logo.ico", 1)
     FileInstall("assets\logo.png", root "\assets\logo.png", 1)
-    FileInstall("assets\creator.gif", root "\assets\creator.gif", 1)
     FileInstall("assets\silentialabs.png", root "\assets\silentialabs.png", 1)
     FileInstall("ui\index.html", root "\ui\index.html", 1)
     return root
